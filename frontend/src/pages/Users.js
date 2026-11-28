@@ -303,7 +303,16 @@ function UsersTab({ token, user: currentUser, toast, canCreate = false, canEdit 
           }),
         });
         const json = await res.json();
-        if (!res.ok) { setFormError(json?.message || 'Failed to create user with custom role.'); return; }
+        if (!res.ok) {
+          if (res.status === 403 && json?.code === 'USER_LIMIT_REACHED') {
+            setShowModal(false);
+          }
+          const firstFieldError = json?.errors
+            ? Object.values(json.errors).flat().find(Boolean)
+            : null;
+          setFormError(firstFieldError || json?.message || 'Failed to create user with custom role.');
+          return;
+        }
 
         const newUser = json.data;
         const newRole = json.data.custom_role;
@@ -365,7 +374,16 @@ function UsersTab({ token, user: currentUser, toast, canCreate = false, canEdit 
         body: JSON.stringify(body),
       });
       const json = await res.json();
-      if (!res.ok) { setFormError(json?.message || 'Something went wrong.'); return; }
+      if (!res.ok) {
+        if (res.status === 403 && json?.code === 'USER_LIMIT_REACHED') {
+          setShowModal(false);
+        }
+        const firstFieldError = json?.errors
+          ? Object.values(json.errors).flat().find(Boolean)
+          : null;
+        setFormError(firstFieldError || json?.message || 'Something went wrong.');
+        return;
+      }
 
       if (isEdit) {
         setUsers(prev => prev.map(u => u.id === editTarget.id ? json.data : u));
@@ -436,7 +454,7 @@ function UsersTab({ token, user: currentUser, toast, canCreate = false, canEdit 
     <div style={styles.pageContainer}>
       <div className="section-hero" style={{
         background: 'linear-gradient(135deg, #0f172a 0%, #1e3a5f 100%)',
-        borderRadius: 16, padding: '28px 32px', marginBottom: 28,
+        borderRadius: 0, padding: '28px 32px', marginBottom: 28,
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         boxShadow: '0 4px 24px rgba(15,23,42,0.14)',
       }}>
@@ -607,7 +625,7 @@ function UsersTab({ token, user: currentUser, toast, canCreate = false, canEdit 
               <p style={{ margin: '3px 0 0', fontSize: 13, color: '#64748b' }}>All roles available in this business — default system roles cannot be deleted.</p>
             </div>
           </div>
-          <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 14, overflow: 'hidden', boxShadow: '0 1px 4px rgba(0,0,0,0.04)' }}>
+          <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 0, overflow: 'hidden', boxShadow: '0 1px 4px rgba(0,0,0,0.04)' }}>
             {roles.length === 0 ? (
               <div style={{ padding: '32px 24px', textAlign: 'center', color: '#94a3b8', fontSize: 14 }}>
                 No custom roles yet. Create one by adding a user with a custom role.
@@ -973,7 +991,7 @@ function UsersTab({ token, user: currentUser, toast, canCreate = false, canEdit 
                       onClick={() => toggleRole(r.id)}
                       style={{
                         display: 'flex', alignItems: 'flex-start', gap: 14,
-                        padding: '14px 16px', borderRadius: 12, cursor: 'pointer', textAlign: 'left',
+                        padding: '14px 16px', borderRadius: 0, cursor: 'pointer', textAlign: 'left',
                         border: `2px solid ${selected ? color : '#e2e8f0'}`,
                         background: selected ? color + '0d' : '#fafbff',
                         transition: 'all 0.15s',

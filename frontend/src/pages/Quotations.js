@@ -1471,7 +1471,7 @@ export default function QuotationsTab({
       {/* ── HERO BANNER ── */}
       <div className="section-hero" style={{
         background: 'linear-gradient(135deg, #0f172a 0%, #1e3a5f 100%)',
-        borderRadius: 16, padding: '24px 32px', marginBottom: 24,
+        borderRadius: 0, padding: '24px 32px', marginBottom: 24,
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         boxShadow: '0 4px 24px rgba(15,23,42,0.14)', flexWrap: 'wrap', gap: 16,
       }}>
@@ -1525,25 +1525,25 @@ export default function QuotationsTab({
         display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
         gap: 16, marginBottom: 24,
       }}>
-        <div style={{ background: '#ffffff', padding: '16px 20px', borderRadius: 12, border: '1px solid #e2e8f0' }}>
+        <div style={{ background: '#ffffff', padding: '16px 20px', borderRadius: 0, border: '1px solid #e2e8f0' }}>
           <div style={{ fontSize: 11, fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Total Quotations</div>
           <div style={{ fontSize: 24, fontWeight: 800, color: '#0f172a', marginTop: 4 }}>{totalCount}</div>
           <div style={{ fontSize: 12, color: '#64748b', marginTop: 4 }}>Issued estimates</div>
         </div>
 
-        <div style={{ background: '#ffffff', padding: '16px 20px', borderRadius: 12, border: '1px solid #e2e8f0' }}>
+        <div style={{ background: '#ffffff', padding: '16px 20px', borderRadius: 0, border: '1px solid #e2e8f0' }}>
           <div style={{ fontSize: 11, fontWeight: 700, color: '#d97706', textTransform: 'uppercase' }}>Pending / In Review</div>
           <div style={{ fontSize: 24, fontWeight: 800, color: '#b45309', marginTop: 4 }}>{pendingQuotes.length}</div>
           <div style={{ fontSize: 12, color: '#64748b', marginTop: 4 }}>UGX {pendingValue.toLocaleString()} awaiting approval</div>
         </div>
 
-        <div style={{ background: '#ffffff', padding: '16px 20px', borderRadius: 12, border: '1px solid #e2e8f0' }}>
+        <div style={{ background: '#ffffff', padding: '16px 20px', borderRadius: 0, border: '1px solid #e2e8f0' }}>
           <div style={{ fontSize: 11, fontWeight: 700, color: '#16a34a', textTransform: 'uppercase' }}>Accepted Quotes</div>
           <div style={{ fontSize: 24, fontWeight: 800, color: '#15803d', marginTop: 4 }}>{acceptedQuotes.length}</div>
           <div style={{ fontSize: 12, color: '#64748b', marginTop: 4 }}>UGX {acceptedValue.toLocaleString()} agreed value</div>
         </div>
 
-        <div style={{ background: '#ffffff', padding: '16px 20px', borderRadius: 12, border: '1px solid #e2e8f0' }}>
+        <div style={{ background: '#ffffff', padding: '16px 20px', borderRadius: 0, border: '1px solid #e2e8f0' }}>
           <div style={{ fontSize: 11, fontWeight: 700, color: '#2563eb', textTransform: 'uppercase' }}>Converted to Invoices</div>
           <div style={{ fontSize: 24, fontWeight: 800, color: '#1d4ed8', marginTop: 4 }}>{convertedQuotes.length}</div>
           <div style={{ fontSize: 12, color: '#64748b', marginTop: 4 }}>Ready for payment & fulfillment</div>
@@ -1552,7 +1552,7 @@ export default function QuotationsTab({
 
       {/* ── FILTER & SEARCH TOOLBAR ── */}
       <div style={{
-        background: '#ffffff', padding: '16px 20px', borderRadius: 12,
+        background: '#ffffff', padding: '16px 20px', borderRadius: 0,
         border: '1px solid #e2e8f0', marginBottom: 20, display: 'flex',
         justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12,
       }}>
@@ -1595,7 +1595,7 @@ export default function QuotationsTab({
 
       {/* ── QUOTATIONS TABLE ── */}
       <div style={{
-        background: '#ffffff', borderRadius: 12, border: '1px solid #e2e8f0',
+        background: '#ffffff', borderRadius: 0, border: '1px solid #e2e8f0',
         overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
       }}>
         {loading ? (

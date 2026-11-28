@@ -144,7 +144,19 @@ class ProductController extends Controller
             'images.*'                    => 'nullable|image|max:2048',
         ]);
 
-        $tenantId = auth()->user()->tenant_id;
+        $actor    = auth()->user();
+        $tenant   = $actor?->tenant;
+        $tenantId = $actor->tenant_id;
+        $incomingCount = count($request->input('products', []));
+
+        if ($tenant && ($quotaMsg = \App\Services\SubscriptionService::productQuotaViolation($tenant, $incomingCount, $actor))) {
+            return response()->json([
+                'success' => false,
+                'code'    => 'PRODUCT_LIMIT_REACHED',
+                'message' => $quotaMsg,
+            ], 403);
+        }
+
         $created  = [];
         $errors   = [];
 
@@ -170,20 +182,24 @@ class ProductController extends Controller
                         $imagePath = $request->file("images.$index")->store('products', 'public');
                     }
 
+                    $barcode  = !empty($data['barcode']) ? $data['barcode'] : null;
+                    $qrCode   = !empty($data['qr_code']) ? $data['qr_code'] : null;
+                    $codeType = $data['code_type'] ?? ($qrCode && !$barcode ? 'qr_code' : 'barcode');
+
                     $product = Product::create([
                         'tenant_id'        => $tenantId,
                         'name'             => $data['name'],
                         'sku'              => $sku,
-                        'barcode'          => $data['barcode']          ?? null,
-                        'qr_code'          => $data['qr_code']          ?? null,
-                        'code_type'        => $data['code_type']        ?? (!empty($data['qr_code']) && empty($data['barcode']) ? 'qr_code' : 'barcode'),
+                        'barcode'          => $barcode,
+                        'qr_code'          => $qrCode,
+                        'code_type'        => $codeType,
                         'unit'             => $data['unit']             ?? null,
                         'category_id'      => $categoryId,
-                        'supplier_id'      => $data['supplier_id']      ?? null,
+                        'supplier_id'      => !empty($data['supplier_id']) ? $data['supplier_id'] : null,
                         'stock'            => $data['stock'],
-                        'cost_price'       => $data['cost_price']       ?? null,
+                        'cost_price'       => isset($data['cost_price']) && $data['cost_price'] !== '' ? $data['cost_price'] : null,
                         'price'            => $data['price'],
-                        'reorder_level'    => $data['reorder_level']    ?? 0,
+                        'reorder_level'    => isset($data['reorder_level']) && $data['reorder_level'] !== '' ? $data['reorder_level'] : 0,
                         'description'      => $data['description']      ?? null,
                         'track_expiry'     => $data['track_expiry']     ?? false,
                         'manufacture_date' => $data['manufacture_date'] ?? null,
@@ -240,6 +256,16 @@ class ProductController extends Controller
             'expiry_date'      => 'nullable|date|after_or_equal:manufacture_date',
             'image'            => 'nullable|image|max:2048',
         ]);
+
+        $actor  = auth()->user();
+        $tenant = $actor?->tenant;
+        if ($tenant && ($quotaMsg = \App\Services\SubscriptionService::productQuotaViolation($tenant, 1, $actor))) {
+            return response()->json([
+                'success' => false,
+                'code'    => 'PRODUCT_LIMIT_REACHED',
+                'message' => $quotaMsg,
+            ], 403);
+        }
 
         // Create a new category on the fly if requested
         if (empty($validated['category_id']) && !empty($validated['new_category'])) {

@@ -17,7 +17,7 @@ function ReportExportBar({ title, onExportPdf, onExportWord, isPdfLoading, isWor
       justifyContent: 'space-between',
       background: '#ffffff',
       border: '1px solid #e2e8f0',
-      borderRadius: 12,
+      borderRadius: 0,
       padding: '12px 20px',
       marginBottom: 20,
       flexWrap: 'wrap',
@@ -1953,7 +1953,7 @@ function ReportsTab({ data, loading, token }) {
                       {isExp && (
                         <tr>
                           <td colSpan={11} style={{ padding: '12px 16px', background: '#f8fafc', borderBottom: '2px solid #e2e8f0' }}>
-                            <div style={{ background: '#fff', borderRadius: 8, border: '1px solid #e2e8f0', overflow: 'hidden' }}>
+                            <div style={{ background: '#fff', borderRadius: 0, border: '1px solid #e2e8f0', overflow: 'hidden' }}>
                               <div style={{ padding: '10px 14px', background: '#f1f5f9', fontSize: 12, fontWeight: 700, color: '#334155', borderBottom: '1px solid #e2e8f0' }}>
                                 🧾 Transactions containing "{item.name}" ({item.salesHistory.length})
                               </div>
@@ -2007,7 +2007,7 @@ function ReportsTab({ data, loading, token }) {
     const soldItems = aggregateSoldItems(sales);
 
     return (
-      <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, overflow: 'hidden' }}>
+      <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 0, overflow: 'hidden' }}>
         {/* Header toolbar */}
         <div style={{
           padding: '16px 20px',
@@ -2247,7 +2247,7 @@ function ReportsTab({ data, loading, token }) {
     <div style={styles.pageContainer}>
       <div className="section-hero" style={{
         background: 'linear-gradient(135deg, #0f172a 0%, #1e3a5f 100%)',
-        borderRadius: 16, padding: '28px 32px', marginBottom: 28,
+        borderRadius: 0, padding: '28px 32px', marginBottom: 28,
         boxShadow: '0 4px 24px rgba(15,23,42,0.14)',
         display: 'flex',
         justifyContent: 'space-between',
@@ -2471,7 +2471,7 @@ function ReportsTab({ data, loading, token }) {
               { label: 'Net Cash Flow (Sales − Purchases)', value: `UGX ${totalRevenue.toLocaleString()}`, icon: '📈', color: totalRevenue >= 0 ? '#16a34a' : '#dc2626', bg: totalRevenue >= 0 ? '#f0fdf4' : '#fef2f2' },
               { label: 'Low Stock', value: data.stats.lowStockCount, icon: '⚠️', color: data.stats.lowStockCount > 0 ? '#dc2626' : '#16a34a', bg: data.stats.lowStockCount > 0 ? '#fef2f2' : '#f0fdf4' },
             ].map(k => (
-              <div key={k.label} style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, padding: '20px 22px' }}>
+              <div key={k.label} style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 0, padding: '20px 22px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                   <div>
                     <p style={{ margin: 0, fontSize: 12, fontWeight: 600, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>{k.label}</p>
@@ -2488,7 +2488,7 @@ function ReportsTab({ data, loading, token }) {
             style={{
               background: '#ffffff',
               border: '1px solid #e2e8f0',
-              borderRadius: 14,
+              borderRadius: 0,
               padding: 24,
               display: 'flex',
               flexDirection: 'column',
@@ -2691,7 +2691,7 @@ function ReportsTab({ data, loading, token }) {
             {/* Analytics Summary KPI Cards */}
             <div className="reports-kpi-grid">
               {/* 1. Net Sales Revenue */}
-              <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 12, padding: '18px 20px', minWidth: 0 }}>
+              <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 0, padding: '18px 20px', minWidth: 0 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                   <div style={{ minWidth: 0 }}>
                     <p style={{ margin: 0, fontSize: 11, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
@@ -2755,7 +2755,7 @@ function ReportsTab({ data, loading, token }) {
               </div>
 
               {/* 2. Cost of Goods Sold (COGS) */}
-              <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 12, padding: '18px 20px', minWidth: 0 }}>
+              <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 0, padding: '18px 20px', minWidth: 0 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                   <div style={{ minWidth: 0 }}>
                     <p style={{ margin: 0, fontSize: 11, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
@@ -2807,7 +2807,7 @@ function ReportsTab({ data, loading, token }) {
               </div>
 
               {/* 3. Gross Profit */}
-              <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 12, padding: '18px 20px', minWidth: 0 }}>
+              <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 0, padding: '18px 20px', minWidth: 0 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                   <div style={{ minWidth: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
@@ -2863,7 +2863,7 @@ function ReportsTab({ data, loading, token }) {
               </div>
 
               {/* 4. Gross Profit Margin */}
-              <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 12, padding: '18px 20px', minWidth: 0 }}>
+              <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 0, padding: '18px 20px', minWidth: 0 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                   <div style={{ minWidth: 0 }}>
                     <p style={{ margin: 0, fontSize: 11, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
@@ -2910,7 +2910,7 @@ function ReportsTab({ data, loading, token }) {
             {/* Graphs Grid: Bar Graph + Line Graph */}
             <div className="reports-2col">
               {/* Bar Graph */}
-              <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, padding: 20, minWidth: 0 }}>
+              <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 0, padding: 20, minWidth: 0 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 8 }}>
                   <div>
                     <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: '#0f172a' }}>
@@ -2931,7 +2931,7 @@ function ReportsTab({ data, loading, token }) {
               </div>
 
               {/* Line Graph */}
-              <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, padding: 20, minWidth: 0 }}>
+              <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 0, padding: 20, minWidth: 0 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 8 }}>
                   <div>
                     <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: '#0f172a' }}>
@@ -2956,7 +2956,7 @@ function ReportsTab({ data, loading, token }) {
           <div className="reports-2col">
 
             {/* Payment method breakdown */}
-            <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, padding: 22 }}>
+            <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 0, padding: 22 }}>
               <h3 style={{ margin: '0 0 18px', fontSize: 15, fontWeight: 700, color: '#0f172a' }}>Sales by Payment Method</h3>
               {Object.keys(paymentBreakdown).length === 0 ? (
                 <p style={{ color: '#94a3b8', fontSize: 14 }}>No sales data yet.</p>
@@ -2978,7 +2978,7 @@ function ReportsTab({ data, loading, token }) {
             </div>
 
             {/* Inventory summary */}
-            <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, padding: 22 }}>
+            <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 0, padding: 22 }}>
               <h3 style={{ margin: '0 0 18px', fontSize: 15, fontWeight: 700, color: '#0f172a' }}>Inventory Summary</h3>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                 {[
@@ -3001,7 +3001,7 @@ function ReportsTab({ data, loading, token }) {
           <div className="reports-2col">
 
             {/* Top products */}
-            <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, padding: 22 }}>
+            <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 0, padding: 22 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
                 <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: '#0f172a' }}>Top Products by Revenue</h3>
                 <button
@@ -3042,7 +3042,7 @@ function ReportsTab({ data, loading, token }) {
             </div>
 
             {/* Top suppliers */}
-            <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, padding: 22 }}>
+            <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 0, padding: 22 }}>
               <h3 style={{ margin: '0 0 18px', fontSize: 15, fontWeight: 700, color: '#0f172a' }}>Top Suppliers by Spend</h3>
               {topSuppliers.length === 0 ? (
                 <p style={{ color: '#94a3b8', fontSize: 14 }}>No purchase data yet.</p>
@@ -3070,7 +3070,7 @@ function ReportsTab({ data, loading, token }) {
       {activeReport === 'sold-items' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
           {/* Controls Bar: Time Filter, Category, Search, Sort, Export */}
-          <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, padding: 20, display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 0, padding: 20, display: 'flex', flexDirection: 'column', gap: 16 }}>
             {/* Top row: Date Range Pills */}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
@@ -3207,7 +3207,7 @@ function ReportsTab({ data, loading, token }) {
 
           {/* KPI Stat Cards */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16 }}>
-            <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, padding: '18px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 0, padding: '18px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
                 <p style={{ margin: 0, fontSize: 11, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Total Units Sold</p>
                 <p style={{ margin: '6px 0 0', fontSize: 22, fontWeight: 800, color: '#2563eb' }}>
@@ -3218,7 +3218,7 @@ function ReportsTab({ data, loading, token }) {
               <div style={{ width: 44, height: 44, borderRadius: 10, background: '#eff6ff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20 }}>📦</div>
             </div>
 
-            <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, padding: '18px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 0, padding: '18px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
                 <p style={{ margin: 0, fontSize: 11, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Sold Items Revenue</p>
                 <p style={{ margin: '6px 0 0', fontSize: 22, fontWeight: 800, color: '#16a34a' }}>
@@ -3229,7 +3229,7 @@ function ReportsTab({ data, loading, token }) {
               <div style={{ width: 44, height: 44, borderRadius: 10, background: '#f0fdf4', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20 }}>💰</div>
             </div>
 
-            <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, padding: '18px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 0, padding: '18px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
                 <p style={{ margin: 0, fontSize: 11, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Cost of Goods Sold (COGS)</p>
                 <p style={{ margin: '6px 0 0', fontSize: 22, fontWeight: 800, color: soldItemsTotals.totalCost === null ? '#b91c1c' : '#d97706' }}>
@@ -3244,7 +3244,7 @@ function ReportsTab({ data, loading, token }) {
               <div style={{ width: 44, height: 44, borderRadius: 10, background: '#fffbeb', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20 }}>🛒</div>
             </div>
 
-            <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, padding: '18px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 0, padding: '18px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
                 <p style={{ margin: 0, fontSize: 11, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Gross Profit & Margin</p>
                 <p style={{ margin: '6px 0 0', fontSize: 22, fontWeight: 800, color: soldItemsTotals.totalProfit === null ? '#b91c1c' : soldItemsTotals.totalProfit >= 0 ? '#16a34a' : '#dc2626' }}>
@@ -3269,7 +3269,7 @@ function ReportsTab({ data, loading, token }) {
           </div>
 
           {/* Sold Items Table Card */}
-          <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, overflow: 'hidden' }}>
+          <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 0, overflow: 'hidden' }}>
             <div style={{ padding: '16px 20px', borderBottom: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
                 <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: '#0f172a' }}>Sold Items Detailed Breakdown</h3>
@@ -3522,14 +3522,14 @@ function ReportsTab({ data, loading, token }) {
                       : `UGX ${parseFloat(reportData.total_cost || 0).toLocaleString()}${reportData.cost_status === 'estimated' ? ' (Est.)' : ''}`,
                   },
                 ].map(k => (
-                  <div key={k.label} style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, padding: '18px 20px' }}>
+                  <div key={k.label} style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 0, padding: '18px 20px' }}>
                     <p style={{ margin: 0, fontSize: 12, fontWeight: 600, color: '#64748b', textTransform: 'uppercase' }}>{k.label}</p>
                     <p style={{ margin: '8px 0 0', fontSize: 20, fontWeight: 700, color: '#0f172a' }}>{k.value}</p>
                   </div>
                 ))}
               </div>
               {/* Profit highlight */}
-              <div style={{ background: reportData.total_profit === null ? '#fef2f2' : parseFloat(reportData.total_profit || 0) >= 0 ? '#f0fdf4' : '#fef2f2', border: `1px solid ${reportData.total_profit !== null && parseFloat(reportData.total_profit || 0) >= 0 ? '#bbf7d0' : '#fecaca'}`, borderRadius: 12, padding: '18px 24px', display: 'flex', alignItems: 'center', gap: 16 }}>
+              <div style={{ background: reportData.total_profit === null ? '#fef2f2' : parseFloat(reportData.total_profit || 0) >= 0 ? '#f0fdf4' : '#fef2f2', border: `1px solid ${reportData.total_profit !== null && parseFloat(reportData.total_profit || 0) >= 0 ? '#bbf7d0' : '#fecaca'}`, borderRadius: 0, padding: '18px 24px', display: 'flex', alignItems: 'center', gap: 16 }}>
                 <div style={{ fontSize: 32 }}>{reportData.total_profit === null ? '⚠️' : parseFloat(reportData.total_profit || 0) >= 0 ? '📈' : '📉'}</div>
                 <div>
                   <p style={{ margin: 0, fontSize: 12, fontWeight: 600, color: '#64748b', textTransform: 'uppercase' }}>Gross Profit</p>
@@ -3552,7 +3552,7 @@ function ReportsTab({ data, loading, token }) {
               {/* Products Sold Summary */}
               {renderProductsSoldSection(reportData.sales, 'daily')}
 
-              <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, overflow: 'hidden' }}>
+              <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 0, overflow: 'hidden' }}>
                 <div style={{ padding: '16px 20px', borderBottom: '1px solid #f1f5f9' }}>
                   <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: '#0f172a' }}>Sales Transactions</h3>
                 </div>
@@ -3648,7 +3648,7 @@ function ReportsTab({ data, loading, token }) {
                   { label: 'Transactions', value: reportData.total_transactions },
                   { label: 'Total Sales', value: `UGX ${parseFloat(reportData.total_sales || 0).toLocaleString()}` },
                 ].map(k => (
-                  <div key={k.label} style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, padding: '18px 20px' }}>
+                  <div key={k.label} style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 0, padding: '18px 20px' }}>
                     <p style={{ margin: 0, fontSize: 12, fontWeight: 600, color: '#64748b', textTransform: 'uppercase' }}>{k.label}</p>
                     <p style={{ margin: '8px 0 0', fontSize: 18, fontWeight: 700, color: '#0f172a' }}>{k.value}</p>
                   </div>
@@ -3656,7 +3656,7 @@ function ReportsTab({ data, loading, token }) {
               </div>
 
               {/* Profit highlight */}
-              <div style={{ background: reportData.total_profit === null ? '#fef2f2' : parseFloat(reportData.total_profit || 0) >= 0 ? '#f0fdf4' : '#fef2f2', border: `1px solid ${reportData.total_profit !== null && parseFloat(reportData.total_profit || 0) >= 0 ? '#bbf7d0' : '#fecaca'}`, borderRadius: 12, padding: '18px 24px', display: 'flex', alignItems: 'center', gap: 16 }}>
+              <div style={{ background: reportData.total_profit === null ? '#fef2f2' : parseFloat(reportData.total_profit || 0) >= 0 ? '#f0fdf4' : '#fef2f2', border: `1px solid ${reportData.total_profit !== null && parseFloat(reportData.total_profit || 0) >= 0 ? '#bbf7d0' : '#fecaca'}`, borderRadius: 0, padding: '18px 24px', display: 'flex', alignItems: 'center', gap: 16 }}>
                 <div style={{ fontSize: 32 }}>{reportData.total_profit === null ? '⚠️' : parseFloat(reportData.total_profit || 0) >= 0 ? '📈' : '📉'}</div>
                 <div>
                   <p style={{ margin: 0, fontSize: 12, fontWeight: 600, color: '#64748b', textTransform: 'uppercase' }}>Gross Profit</p>
@@ -3689,7 +3689,7 @@ function ReportsTab({ data, loading, token }) {
 
               {/* Daily breakdown bar chart */}
               {reportData.by_day && reportData.by_day.length > 0 && (
-                <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, padding: 22 }}>
+                <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 0, padding: 22 }}>
                   <h3 style={{ margin: '0 0 20px', fontSize: 15, fontWeight: 700, color: '#0f172a' }}>Daily Breakdown</h3>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                     {(() => {
@@ -3724,7 +3724,7 @@ function ReportsTab({ data, loading, token }) {
               )}
 
               {/* Transactions table */}
-              <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, overflow: 'hidden' }}>
+              <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 0, overflow: 'hidden' }}>
                 <div style={{ padding: '16px 20px', borderBottom: '1px solid #f1f5f9' }}>
                   <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: '#0f172a' }}>Sales Transactions</h3>
                 </div>
@@ -3820,7 +3820,7 @@ function ReportsTab({ data, loading, token }) {
                   { label: 'Transactions', value: reportData.total_transactions },
                   { label: 'Total Sales', value: `UGX ${parseFloat(reportData.total_sales || 0).toLocaleString()}` },
                 ].map(k => (
-                  <div key={k.label} style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, padding: '18px 20px' }}>
+                  <div key={k.label} style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 0, padding: '18px 20px' }}>
                     <p style={{ margin: 0, fontSize: 12, fontWeight: 600, color: '#64748b', textTransform: 'uppercase' }}>{k.label}</p>
                     <p style={{ margin: '8px 0 0', fontSize: 20, fontWeight: 700, color: '#0f172a' }}>{k.value}</p>
                   </div>
@@ -3828,7 +3828,7 @@ function ReportsTab({ data, loading, token }) {
               </div>
 
               {/* Profit highlight */}
-              <div style={{ background: reportData.total_profit === null ? '#fef2f2' : parseFloat(reportData.total_profit || 0) >= 0 ? '#f0fdf4' : '#fef2f2', border: `1px solid ${reportData.total_profit !== null && parseFloat(reportData.total_profit || 0) >= 0 ? '#bbf7d0' : '#fecaca'}`, borderRadius: 12, padding: '18px 24px', display: 'flex', alignItems: 'center', gap: 16 }}>
+              <div style={{ background: reportData.total_profit === null ? '#fef2f2' : parseFloat(reportData.total_profit || 0) >= 0 ? '#f0fdf4' : '#fef2f2', border: `1px solid ${reportData.total_profit !== null && parseFloat(reportData.total_profit || 0) >= 0 ? '#bbf7d0' : '#fecaca'}`, borderRadius: 0, padding: '18px 24px', display: 'flex', alignItems: 'center', gap: 16 }}>
                 <div style={{ fontSize: 32 }}>{reportData.total_profit === null ? '⚠️' : parseFloat(reportData.total_profit || 0) >= 0 ? '📈' : '📉'}</div>
                 <div>
                   <p style={{ margin: 0, fontSize: 12, fontWeight: 600, color: '#64748b', textTransform: 'uppercase' }}>Gross Profit</p>
@@ -3862,7 +3862,7 @@ function ReportsTab({ data, loading, token }) {
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
                 {/* Payment method breakdown */}
                 {reportData.by_payment && reportData.by_payment.length > 0 && (
-                  <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, padding: 22 }}>
+                  <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 0, padding: 22 }}>
                     <h3 style={{ margin: '0 0 18px', fontSize: 15, fontWeight: 700, color: '#0f172a' }}>Sales by Payment Method</h3>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                       {(() => {
@@ -3892,7 +3892,7 @@ function ReportsTab({ data, loading, token }) {
 
                 {/* Daily breakdown within the month */}
                 {reportData.by_day && reportData.by_day.length > 0 && (
-                  <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, padding: 22, maxHeight: 340, overflowY: 'auto' }}>
+                  <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 0, padding: 22, maxHeight: 340, overflowY: 'auto' }}>
                     <h3 style={{ margin: '0 0 18px', fontSize: 15, fontWeight: 700, color: '#0f172a' }}>Daily Breakdown</h3>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                       {(() => {
@@ -3921,7 +3921,7 @@ function ReportsTab({ data, loading, token }) {
               </div>
 
               {/* Transactions table */}
-              <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, overflow: 'hidden' }}>
+              <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 0, overflow: 'hidden' }}>
                 <div style={{ padding: '16px 20px', borderBottom: '1px solid #f1f5f9' }}>
                   <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: '#0f172a' }}>Sales Transactions</h3>
                 </div>
@@ -4009,7 +4009,7 @@ function ReportsTab({ data, loading, token }) {
                     icon: '🛒', color: '#d97706', bg: '#fffbeb',
                   },
                 ].map(k => (
-                  <div key={k.label} style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, padding: '18px 20px', display: 'flex', alignItems: 'center', gap: 14 }}>
+                  <div key={k.label} style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 0, padding: '18px 20px', display: 'flex', alignItems: 'center', gap: 14 }}>
                     <div style={{ width: 42, height: 42, borderRadius: 10, background: k.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, flexShrink: 0 }}>{k.icon}</div>
                     <div>
                       <p style={{ margin: 0, fontSize: 11, fontWeight: 600, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.06em' }}>{k.label}</p>
@@ -4020,7 +4020,7 @@ function ReportsTab({ data, loading, token }) {
               </div>
 
               {/* ── Profit highlight ── */}
-              <div style={{ background: reportData.total_profit === null ? '#fef2f2' : parseFloat(reportData.total_profit || 0) >= 0 ? '#f0fdf4' : '#fef2f2', border: `1px solid ${reportData.total_profit !== null && parseFloat(reportData.total_profit || 0) >= 0 ? '#bbf7d0' : '#fecaca'}`, borderRadius: 12, padding: '20px 26px', display: 'flex', alignItems: 'center', gap: 18 }}>
+              <div style={{ background: reportData.total_profit === null ? '#fef2f2' : parseFloat(reportData.total_profit || 0) >= 0 ? '#f0fdf4' : '#fef2f2', border: `1px solid ${reportData.total_profit !== null && parseFloat(reportData.total_profit || 0) >= 0 ? '#bbf7d0' : '#fecaca'}`, borderRadius: 0, padding: '20px 26px', display: 'flex', alignItems: 'center', gap: 18 }}>
                 <div style={{ fontSize: 36 }}>{reportData.total_profit === null ? '⚠️' : parseFloat(reportData.total_profit || 0) >= 0 ? '📈' : '📉'}</div>
                 <div>
                   <p style={{ margin: 0, fontSize: 12, fontWeight: 600, color: '#64748b', textTransform: 'uppercase' }}>Annual Gross Profit</p>
@@ -4058,7 +4058,7 @@ function ReportsTab({ data, loading, token }) {
               {Array.isArray(reportData.sales) && renderProductsSoldSection(reportData.sales, 'yearly')}
 
               {/* ── Monthly bar chart ── */}
-              <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, padding: 24 }}>
+              <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 0, padding: 24 }}>
                 <h3 style={{ margin: '0 0 20px', fontSize: 15, fontWeight: 700, color: '#0f172a' }}>Monthly Revenue & Profit</h3>
                 {(() => {
                   const maxTotal = Math.max(...(reportData.by_month || []).map(m => parseFloat(m.total || 0)), 1);
@@ -4105,14 +4105,14 @@ function ReportsTab({ data, loading, token }) {
 
               {/* ── Quarter breakdown ── */}
               {reportData.by_quarter && (
-                <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, padding: 24 }}>
+                <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 0, padding: 24 }}>
                   <h3 style={{ margin: '0 0 16px', fontSize: 15, fontWeight: 700, color: '#0f172a' }}>Quarterly Breakdown</h3>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12 }}>
                     {reportData.by_quarter.map(q => {
                       const maxQ = Math.max(...reportData.by_quarter.map(x => parseFloat(x.total || 0)), 1);
                       const pct = Math.round((parseFloat(q.total || 0) / maxQ) * 100);
                       return (
-                        <div key={q.quarter} style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 10, padding: '16px 14px' }}>
+                        <div key={q.quarter} style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 0, padding: '16px 14px' }}>
                           <div style={{ fontSize: 12, fontWeight: 700, color: '#4f46e5', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 8 }}>{q.quarter}</div>
                           <div style={{ height: 5, background: '#e2e8f0', borderRadius: 3, overflow: 'hidden', marginBottom: 12 }}>
                             <div style={{ height: '100%', width: `${pct}%`, background: '#4f46e5', borderRadius: 3, transition: 'width 0.4s ease' }} />
@@ -4131,7 +4131,7 @@ function ReportsTab({ data, loading, token }) {
 
               {/* ── Payment method breakdown ── */}
               {reportData.by_payment && reportData.by_payment.length > 0 && (
-                <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, padding: 24 }}>
+                <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 0, padding: 24 }}>
                   <h3 style={{ margin: '0 0 16px', fontSize: 15, fontWeight: 700, color: '#0f172a' }}>Sales by Payment Method</h3>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                     {(() => {
@@ -4161,7 +4161,7 @@ function ReportsTab({ data, loading, token }) {
 
               {/* ── Yearly Sales Transactions table ── */}
               {Array.isArray(reportData.sales) && (
-                <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, overflow: 'hidden' }}>
+                <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 0, overflow: 'hidden' }}>
                   <div style={{ padding: '16px 20px', borderBottom: '1px solid #f1f5f9' }}>
                     <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: '#0f172a' }}>Sales Transactions</h3>
                   </div>
@@ -4248,7 +4248,7 @@ function ReportsTab({ data, loading, token }) {
                   { label: 'Transactions', value: reportData.total_transactions, icon: '🧾', color: '#0891b2', bg: '#ecfeff' },
                   { label: 'Total Spent', value: `UGX ${parseFloat(reportData.total_amount || 0).toLocaleString()}`, icon: '💸', color: '#dc2626', bg: '#fef2f2' },
                 ].map(k => (
-                  <div key={k.label} style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, padding: '18px 20px', display: 'flex', alignItems: 'center', gap: 14 }}>
+                  <div key={k.label} style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 0, padding: '18px 20px', display: 'flex', alignItems: 'center', gap: 14 }}>
                     <div style={{ width: 44, height: 44, borderRadius: 10, background: k.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, flexShrink: 0 }}>{k.icon}</div>
                     <div>
                       <p style={{ margin: 0, fontSize: 11, fontWeight: 600, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.06em' }}>{k.label}</p>
@@ -4260,7 +4260,7 @@ function ReportsTab({ data, loading, token }) {
 
               {/* No purchases message */}
               {reportData.total_transactions === 0 && (
-                <div style={{ padding: '32px', textAlign: 'center', background: '#f8fafc', borderRadius: 12, border: '1px solid #e2e8f0' }}>
+                <div style={{ padding: '32px', textAlign: 'center', background: '#f8fafc', borderRadius: 0, border: '1px solid #e2e8f0' }}>
                   <p style={{ fontSize: 32, margin: '0 0 8px' }}>🛒</p>
                   <p style={{ margin: 0, fontSize: 15, fontWeight: 600, color: '#334155' }}>No purchases on this day</p>
                   <p style={{ margin: '6px 0 0', fontSize: 13, color: '#94a3b8' }}>Try selecting a different date.</p>
@@ -4271,7 +4271,7 @@ function ReportsTab({ data, loading, token }) {
                 <>
                   {/* Supplier breakdown */}
                   {reportData.by_supplier && reportData.by_supplier.length > 0 && (
-                    <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, padding: 24 }}>
+                    <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 0, padding: 24 }}>
                       <h3 style={{ margin: '0 0 16px', fontSize: 15, fontWeight: 700, color: '#0f172a' }}>Spend by Supplier</h3>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                         {(() => {
@@ -4297,7 +4297,7 @@ function ReportsTab({ data, loading, token }) {
                   )}
 
                   {/* Detailed purchases table */}
-                  <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, overflow: 'hidden' }}>
+                  <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 0, overflow: 'hidden' }}>
                     <div style={{ padding: '18px 24px', borderBottom: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: '#0f172a' }}>Purchase Details</h3>
                       <span style={{ fontSize: 12, color: '#64748b', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 20, padding: '3px 10px' }}>
@@ -4436,7 +4436,7 @@ function ReportsTab({ data, loading, token }) {
             flexWrap: 'wrap',
             background: '#ffffff',
             border: '1px solid #e2e8f0',
-            borderRadius: 12,
+            borderRadius: 0,
             padding: '10px 14px',
           }}>
             {[
@@ -4473,7 +4473,7 @@ function ReportsTab({ data, loading, token }) {
           {/* Hero Banner */}
           <div style={{
             background: 'linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%)',
-            borderRadius: 14,
+            borderRadius: 0,
             padding: '24px 28px',
             color: '#ffffff',
             display: 'flex',
@@ -4559,7 +4559,7 @@ function ReportsTab({ data, loading, token }) {
           {autoIsEnabled && countdownSeconds !== null && (
             <div style={{
               background: 'linear-gradient(135deg, #065f46 0%, #047857 100%)',
-              borderRadius: 14,
+              borderRadius: 0,
               padding: '20px 24px',
               color: '#ffffff',
               display: 'flex',
@@ -4647,7 +4647,7 @@ function ReportsTab({ data, loading, token }) {
 
           {/* Configuration Form Grid */}
           {prefLoading ? (
-            <div style={{ padding: 48, textAlign: 'center', color: '#64748b', fontSize: 14, background: '#ffffff', borderRadius: 14, border: '1px solid #e2e8f0' }}>
+            <div style={{ padding: 48, textAlign: 'center', color: '#64748b', fontSize: 14, background: '#ffffff', borderRadius: 0, border: '1px solid #e2e8f0' }}>
               Loading automation configuration...
             </div>
           ) : (
@@ -4660,7 +4660,7 @@ function ReportsTab({ data, loading, token }) {
               <div style={{
                 background: '#ffffff',
                 border: '1px solid #e2e8f0',
-                borderRadius: 14,
+                borderRadius: 0,
                 padding: 24,
                 display: 'flex',
                 flexDirection: 'column',
@@ -5013,7 +5013,7 @@ function ReportsTab({ data, loading, token }) {
               <div style={{
                 background: '#ffffff',
                 border: '1px solid #e2e8f0',
-                borderRadius: 14,
+                borderRadius: 0,
                 padding: 24,
                 display: 'flex',
                 flexDirection: 'column',
@@ -5132,7 +5132,7 @@ function ReportsTab({ data, loading, token }) {
           <div style={{
             background: '#ffffff',
             border: '1px solid #e2e8f0',
-            borderRadius: 14,
+            borderRadius: 0,
             overflow: 'hidden',
             boxShadow: '0 1px 3px rgba(0,0,0,0.02)'
           }}>
@@ -5304,7 +5304,7 @@ function ReportsTab({ data, loading, token }) {
           <div style={{
             background: '#ffffff',
             border: '1px solid #e2e8f0',
-            borderRadius: 14,
+            borderRadius: 0,
             padding: '20px 24px',
             display: 'flex',
             justifyContent: 'space-between',
@@ -5401,17 +5401,17 @@ function ReportsTab({ data, loading, token }) {
 
           {/* Quick Summary Cards */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16 }}>
-            <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 12, padding: '16px 20px' }}>
+            <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 0, padding: '16px 20px' }}>
               <p style={{ margin: 0, fontSize: 12, fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Total Saved Reports</p>
               <p style={{ margin: '6px 0 0', fontSize: 24, fontWeight: 800, color: '#0f172a' }}>{savedReports.length}</p>
             </div>
-            <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 12, padding: '16px 20px' }}>
+            <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 0, padding: '16px 20px' }}>
               <p style={{ margin: 0, fontSize: 12, fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Combined Sales in Reports</p>
               <p style={{ margin: '6px 0 0', fontSize: 24, fontWeight: 800, color: '#16a34a' }}>
                 UGX {savedReports.reduce((sum, r) => sum + Number(r.total_sales || 0), 0).toLocaleString()}
               </p>
             </div>
-            <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 12, padding: '16px 20px' }}>
+            <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 0, padding: '16px 20px' }}>
               <p style={{ margin: 0, fontSize: 12, fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Latest Generated Report</p>
               <p style={{ margin: '6px 0 0', fontSize: 15, fontWeight: 700, color: '#2563eb' }}>
                 {savedReports[0]?.generated_at ? new Date(savedReports[0].generated_at).toLocaleString() : 'No reports yet'}
@@ -5423,7 +5423,7 @@ function ReportsTab({ data, loading, token }) {
           <div style={{
             background: '#ffffff',
             border: '1px solid #e2e8f0',
-            borderRadius: 14,
+            borderRadius: 0,
             overflow: 'hidden',
             boxShadow: '0 1px 3px rgba(0,0,0,0.02)'
           }}>

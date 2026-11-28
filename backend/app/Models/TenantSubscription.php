@@ -44,6 +44,16 @@ class TenantSubscription extends Model
         return $this->hasMany(SubscriptionHistory::class, 'tenant_id', 'tenant_id')->orderByDesc('created_at');
     }
 
+    public function hasUnlimitedUsers(): bool
+    {
+        return $this->max_users === null || (int) $this->max_users <= 0;
+    }
+
+    public function hasUnlimitedProducts(): bool
+    {
+        return $this->max_products === null || (int) $this->max_products <= 0;
+    }
+
     public function isActive(): bool
     {
         if ($this->status !== 'active' && $this->status !== 'trialing') {

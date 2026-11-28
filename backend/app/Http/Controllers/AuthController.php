@@ -110,7 +110,7 @@ class AuthController extends Controller
             return back()->withErrors(['login' => 'Business account not found. Please contact support.']);
         }
 
-        if ($tenant->isSubscriptionExpired()) {
+        if (!$user->hasRole('developer') && $tenant->isSubscriptionExpired()) {
             RateLimiter::clear($key);
             $isOwner = $user->hasRole('owner');
             if ($isApi) {
@@ -146,10 +146,13 @@ class AuthController extends Controller
 
     public function register(Request $request)
     {
-        // Normalize username to lowercase before validation so the unique check
-        // fires on the lowercase value (handles case-insensitive duplicate detection)
+        // Normalize email and username to lowercase before validation so duplicate
+        // detection and database persistence remain strictly case-insensitive.
+        if ($request->has('email')) {
+            $request->merge(['email' => strtolower(trim((string) $request->email))]);
+        }
         if ($request->has('username')) {
-            $request->merge(['username' => strtolower(trim($request->username))]);
+            $request->merge(['username' => strtolower(trim((string) $request->username))]);
         }
 
         $logoRule = 'nullable';
@@ -161,14 +164,37 @@ class AuthController extends Controller
 
         $request->validate([
             'name'          => 'required|string|max:255',
-            'email'         => 'required|string|email|max:255|unique:users',
-            'username'      => 'required|string|min:3|max:30|regex:/^[a-zA-Z0-9_]+$/|unique:users',
+            'email'         => 'required|string|email|max:255|unique:users,email',
+            'username'      => 'required|string|min:3|max:30|regex:/^[a-zA-Z0-9_]+$/|unique:users,username',
             'password'      => ['required', 'confirmed', Password::min(8)->mixedCase()->numbers()->symbols()],
             'business_name' => 'required|string|max:255',
             'phone'         => 'nullable|string|max:20',
             'address'       => 'nullable|string',
             'logo'          => $logoRule,
+        ], [
+            'email.unique'    => 'This email address is already registered to another user. Please use a different email.',
+            'username.unique' => 'This username is already taken by another user. Please choose a different username.',
         ]);
+
+        // Case-insensitive guard across all tenants (covers binary/case-sensitive DB collations)
+        $normalizedEmail = strtolower(trim((string) $request->email));
+        $normalizedUsername = strtolower(trim((string) $request->username));
+
+        if (User::withoutGlobalScopes()->whereRaw('LOWER(email) = ?', [$normalizedEmail])->exists()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'This email address is already registered to another user. Please use a different email.',
+                'errors'  => ['email' => ['This email address is already registered to another user. Please use a different email.']],
+            ], 422);
+        }
+
+        if (User::withoutGlobalScopes()->whereRaw('LOWER(username) = ?', [$normalizedUsername])->exists()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'This username is already taken by another user. Please choose a different username.',
+                'errors'  => ['username' => ['This username is already taken by another user. Please choose a different username.']],
+            ], 422);
+        }
 
         $logoPath = null;
         if ($request->hasFile('logo') && $request->file('logo')->isValid()) {
@@ -232,13 +258,39 @@ class AuthController extends Controller
         ];
 
         if ($paidSub) {
+            $planDef = \App\Services\SubscriptionService::getPlanDefinition($paidSub['subscription_plan']);
             $tenantAttributes['subscription_plan']       = $paidSub['subscription_plan'];
             $tenantAttributes['subscription_status']     = 'active';
             $tenantAttributes['subscription_expires_at'] = $paidSub['subscription_expires_at'];
+            if ($planDef && !empty($planDef['modules'])) {
+                $tenantAttributes['enabled_modules'] = $planDef['modules'];
+            }
         } elseif ($request->filled('subscription_plan')) {
-            $tenantAttributes['subscription_plan']       = $request->subscription_plan;
-            $tenantAttributes['subscription_status']     = $request->subscription_plan === 'trial' ? 'trial' : 'pending';
-            $tenantAttributes['subscription_expires_at'] = $request->subscription_plan === 'trial' ? now()->addDays(14) : null;
+            $planSlug = \App\Services\SubscriptionService::slugForPlan($request->subscription_plan)
+                ?: strtolower(trim((string) $request->subscription_plan));
+            $planDef  = \App\Services\SubscriptionService::getPlanDefinition($planSlug);
+
+            $tenantAttributes['subscription_plan'] = $planSlug;
+            if ($planSlug === 'free') {
+                $tenantAttributes['subscription_status']     = 'trial';
+                $tenantAttributes['subscription_expires_at'] = now()->addDays(30);
+            } elseif ($planSlug === 'trial') {
+                $tenantAttributes['subscription_status']     = 'trial';
+                $tenantAttributes['subscription_expires_at'] = now()->addDays(14);
+            } else {
+                $tenantAttributes['subscription_status']     = 'pending';
+                $tenantAttributes['subscription_expires_at'] = null;
+            }
+            if ($planDef && !empty($planDef['modules'])) {
+                $tenantAttributes['enabled_modules'] = $planDef['modules'];
+            }
+        } else {
+            // First-time registering users start on the 30-day Free package with all features enabled
+            $freeDef = \App\Services\SubscriptionService::PLANS['Free'];
+            $tenantAttributes['subscription_plan']       = 'free';
+            $tenantAttributes['subscription_status']     = 'trial';
+            $tenantAttributes['subscription_expires_at'] = now()->addDays(30);
+            $tenantAttributes['enabled_modules']         = $freeDef['modules'];
         }
 
         // Create a new tenant for the user

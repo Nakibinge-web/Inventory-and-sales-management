@@ -31,7 +31,7 @@ class EnsureTenantMiddleware
             return response()->json(['success' => false, 'message' => 'Tenant not found.'], 403);
         }
 
-        if (!$request->is('api/logout') && $tenant->isSubscriptionExpired()) {
+        if (!$request->is('api/logout') && !$user->hasRole('developer') && $tenant->isSubscriptionExpired()) {
             return response()->json(
                 $tenant->subscriptionBlockedPayload($user->hasRole('owner'), false),
                 403

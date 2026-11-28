@@ -136,7 +136,10 @@ class AiManager
 
             try {
                 $result = $driver->chat($prompts['system_prompt'], $prompts['user_prompt']);
-                $result['answer']           = $this->security->redactOutput($result['answer']);
+                $answer = $this->security->redactOutput($result['answer']);
+                // Convert any Markdown heading prefixes (#, ##, ###) into clean bold section titles
+                $answer = preg_replace('/^[ \t]*#{1,6}[ \t]*(.+)$/m', '**$1**', $answer) ?? $answer;
+                $result['answer']           = $answer;
                 $result['failover_used']    = ($driverName !== $primaryName);
                 $result['primary_provider'] = $primaryName;
 

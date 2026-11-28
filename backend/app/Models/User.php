@@ -104,8 +104,21 @@ class User extends Authenticatable
         return $this->hasDeveloperPermission('developer.portal.access');
     }
 
+    /**
+     * Developers have full access to application features regardless of tenant payment status or package limits.
+     */
+    public function canBypassSubscriptionLimits(): bool
+    {
+        return $this->hasRole('developer');
+    }
+
     public function sales()
     {
         return $this->hasMany(Sale::class);
+    }
+
+    public function chats()
+    {
+        return $this->hasMany(Chat::class);
     }
 }

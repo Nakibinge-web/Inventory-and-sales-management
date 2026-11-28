@@ -31,6 +31,10 @@ import {
   isTenantSubscriptionExpired,
   isSubscriptionExpiredResponse,
   dispatchSubscriptionExpired,
+  hasDeveloperRole,
+  isModuleAllowedForUser,
+  getProductLimitViolation,
+  getPlanEntitlements,
 } from '../utils/subscription';
 
 const VALID_TABS = [
@@ -69,12 +73,16 @@ function getSubscriptionBadge(tenant) {
   const expiresAt = tenant.subscription_expires_at;
 
   const planTitle =
-    plan === 'business'
+    plan === 'business_plus' || plan === 'business plus' || plan === 'b+'
+      ? 'Business Plus'
+      : plan === 'business'
       ? 'Business'
       : plan === 'enterprise'
       ? 'Enterprise'
       : plan === 'starter'
       ? 'Starter'
+      : plan === 'free'
+      ? 'Free'
       : status === 'trial'
       ? 'Trial'
       : 'Subscription';
@@ -83,24 +91,24 @@ function getSubscriptionBadge(tenant) {
     if (['expired', 'cancelled', 'canceled', 'suspended', 'past_due'].includes(status)) {
       return {
         variant: 'expired',
-        text: `${planTitle} · Expired`,
-        shortText: 'Expired',
+        text: `${planTitle}>>Expired`,
+        shortText: `${planTitle}>>Expired`,
         subText: 'Subscription expired. Click to renew.',
       };
     }
     if (status === 'trial') {
       return {
         variant: 'trial',
-        text: 'Free Trial',
-        shortText: 'Trial',
-        subText: '14-day free trial active. Click to choose a plan.',
+        text: 'Free Trial>>Active',
+        shortText: 'Trial>>Active',
+        subText: 'Free trial active. Click to choose a plan.',
       };
     }
     if (status === 'active') {
       return {
         variant: 'active',
-        text: `${planTitle} Active`,
-        shortText: planTitle,
+        text: `${planTitle}>>Active`,
+        shortText: `${planTitle}>>Active`,
         subText: 'Subscription active. Click to manage.',
       };
     }
@@ -111,8 +119,8 @@ function getSubscriptionBadge(tenant) {
   if (isNaN(expiryDate.getTime())) {
     return {
       variant: 'active',
-      text: `${planTitle} Active`,
-      shortText: planTitle,
+      text: `${planTitle}>>Active`,
+      shortText: `${planTitle}>>Active`,
       subText: 'Subscription active. Click to manage.',
     };
   }
@@ -125,8 +133,8 @@ function getSubscriptionBadge(tenant) {
     const expiredDays = Math.max(0, Math.floor(Math.abs(diffMs) / (1000 * 60 * 60 * 24)));
     return {
       variant: 'expired',
-      text: `${planTitle} · Expired`,
-      shortText: 'Expired',
+      text: `${planTitle}>>Expired`,
+      shortText: `${planTitle}>>Expired`,
       subText:
         expiredDays === 0
           ? 'Expired today. Click to renew.'
@@ -137,8 +145,8 @@ function getSubscriptionBadge(tenant) {
   if (diffDays === 0) {
     return {
       variant: 'warning',
-      text: `${planTitle} · Expires today`,
-      shortText: 'Expires today',
+      text: `${planTitle}>>Expires today`,
+      shortText: `${planTitle}>>Today`,
       subText: 'Subscription expires today. Click to renew.',
     };
   }
@@ -146,8 +154,8 @@ function getSubscriptionBadge(tenant) {
   if (diffDays === 1) {
     return {
       variant: 'warning',
-      text: `${planTitle} · 1 day left`,
-      shortText: '1 day left',
+      text: `${planTitle}>>1 day left`,
+      shortText: `${planTitle}>>1d left`,
       subText: 'Renews tomorrow. Click to manage.',
     };
   }
@@ -155,16 +163,16 @@ function getSubscriptionBadge(tenant) {
   if (diffDays <= 7) {
     return {
       variant: 'warning',
-      text: `${planTitle} · ${diffDays} days left`,
-      shortText: `${diffDays}d left`,
+      text: `${planTitle}>>${diffDays} days left`,
+      shortText: `${planTitle}>>${diffDays}d left`,
       subText: `Expires on ${expiryDate.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}. Click to manage.`,
     };
   }
 
   return {
     variant: 'active',
-    text: `${planTitle} · ${diffDays} days left`,
-    shortText: `${diffDays}d left`,
+    text: `${planTitle}>>${diffDays} days left`,
+    shortText: `${planTitle}>>${diffDays}d left`,
     subText: `Valid until ${expiryDate.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}. Click to manage.`,
   };
 }
@@ -213,6 +221,7 @@ export default function Dashboard({ user, token, onLogout, onUserUpdate }) {
   const { toasts, toast, remove } = useToast();
 
   const canAccessDeveloperPortal = isDeveloper(user);
+  const hasDevRole = hasDeveloperRole(user);
 
   useEffect(() => {
     if (viewDevPortal && !canAccessDeveloperPortal) {
@@ -221,7 +230,8 @@ export default function Dashboard({ user, token, onLogout, onUserUpdate }) {
   }, [viewDevPortal, canAccessDeveloperPortal]);
 
   // Subscription info & pill colors computed from current tenant state
-  const isSubscriptionBlocked = isTenantSubscriptionExpired(user?.tenant, subscriptionBlock);
+  // Users with the 'developer' role retain full feature access even if unpaid or expired
+  const isSubscriptionBlocked = !hasDevRole && isTenantSubscriptionExpired(user?.tenant, subscriptionBlock);
   const subBadge = getSubscriptionBadge(user?.tenant);
   const pillColors = subBadge ? getPillColors(subBadge.variant) : null;
 
@@ -376,6 +386,22 @@ export default function Dashboard({ user, token, onLogout, onUserUpdate }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [showAddProduct, setShowAddProduct] = useState(false);
+  const [limitModal, setLimitModal] = useState(null);
+
+  useEffect(() => {
+    const handleLimitReached = (e) => {
+      const detail = e?.detail || {};
+      if (detail.message) {
+        setShowAddProduct(false);
+        setLimitModal({
+          title: detail.code === 'USER_LIMIT_REACHED' ? 'User Limit Reached' : 'Product Limit Reached',
+          message: detail.message,
+        });
+      }
+    };
+    window.addEventListener('subscription_limit_reached', handleLimitReached);
+    return () => window.removeEventListener('subscription_limit_reached', handleLimitReached);
+  }, []);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchResults, setSearchResults] = useState([]);
@@ -409,11 +435,18 @@ export default function Dashboard({ user, token, onLogout, onUserUpdate }) {
         try { return await res.json(); } catch { return { data: [] }; }
       };
 
+      const allowSuppliers = isModuleAllowedForUser(user?.tenant, 'suppliers', user);
+      const allowCustomers = isModuleAllowedForUser(user?.tenant, 'customers', user);
+
       const [productsRes, categoriesRes, suppliersRes, customersRes, salesRes, purchasesRes, lowStockRes, stockMovementsRes] = await Promise.all([
         fetch(`${API}/products?tenant_id=${user.tenant_id}`, { headers }),
         fetch(`${API}/categories?tenant_id=${user.tenant_id}`, { headers }),
-        fetch(`${API}/suppliers?tenant_id=${user.tenant_id}`, { headers }),
-        fetch(`${API}/customers?tenant_id=${user.tenant_id}`, { headers }),
+        allowSuppliers
+          ? fetch(`${API}/suppliers?tenant_id=${user.tenant_id}`, { headers })
+          : Promise.resolve(null),
+        allowCustomers
+          ? fetch(`${API}/customers?tenant_id=${user.tenant_id}`, { headers })
+          : Promise.resolve(null),
         fetch(`${API}/sales?tenant_id=${user.tenant_id}`, { headers }),
         fetch(`${API}/purchases?tenant_id=${user.tenant_id}`, { headers }),
         fetch(`${API}/products/low-stock?tenant_id=${user.tenant_id}`, { headers }),
@@ -423,8 +456,8 @@ export default function Dashboard({ user, token, onLogout, onUserUpdate }) {
       const [products, categories, suppliers, customers, sales, purchases, lowStock, stockMovements] = await Promise.all([
         safeJson(productsRes),
         safeJson(categoriesRes),
-        safeJson(suppliersRes),
-        safeJson(customersRes),
+        suppliersRes ? safeJson(suppliersRes) : Promise.resolve({ data: [] }),
+        customersRes ? safeJson(customersRes) : Promise.resolve({ data: [] }),
         safeJson(salesRes),
         safeJson(purchasesRes),
         safeJson(lowStockRes),
@@ -454,7 +487,7 @@ export default function Dashboard({ user, token, onLogout, onUserUpdate }) {
     } finally {
       setLoading(false);
     }
-  }, [user.tenant_id, token]);
+  }, [user, token]);
 
   // Lightweight refresh for notifications only (doesn't show loading spinner)
   const refreshNotifications = useCallback(async () => {
@@ -513,20 +546,31 @@ export default function Dashboard({ user, token, onLogout, onUserUpdate }) {
     }
   }, [user.tenant_id, token]);
 
-  const handleAddProduct = (newProduct) => {
+  const handleAddProduct = (newProductOrArray) => {
+    const addedList = Array.isArray(newProductOrArray) ? newProductOrArray : [newProductOrArray];
+    if (addedList.length === 0) {
+      setShowAddProduct(false);
+      return;
+    }
+
     setData(prev => {
-      const nextCategories =
-        newProduct?.category && !prev.categories.some(c => String(c.id) === String(newProduct.category.id))
-          ? [...prev.categories, newProduct.category]
-          : prev.categories;
+      const existingCatIds = new Set(prev.categories.map(c => String(c.id)));
+      const newCategories = [];
+      addedList.forEach(item => {
+        if (item?.category && !existingCatIds.has(String(item.category.id))) {
+          existingCatIds.add(String(item.category.id));
+          newCategories.push(item.category);
+        }
+      });
+
       return {
         ...prev,
-        products: [...prev.products, newProduct],
-        categories: nextCategories,
+        products: [...prev.products, ...addedList],
+        categories: newCategories.length > 0 ? [...prev.categories, ...newCategories] : prev.categories,
         stats: {
           ...prev.stats,
-          totalProducts: prev.stats.totalProducts + 1
-        }
+          totalProducts: prev.stats.totalProducts + addedList.length,
+        },
       };
     });
     setShowAddProduct(false);
@@ -547,6 +591,7 @@ export default function Dashboard({ user, token, onLogout, onUserUpdate }) {
         const serverExpiry = subMeta.subscription_expires_at || subMeta.expires_at || null;
         onUserUpdate((prevUser) => {
           if (!prevUser) return prevUser;
+          const entitlement = getPlanEntitlements({ subscription_plan: nextPlan });
           return {
             ...prevUser,
             tenant: {
@@ -560,6 +605,12 @@ export default function Dashboard({ user, token, onLogout, onUserUpdate }) {
                 serverExpiry
               ),
               is_subscription_expired: false,
+              ...(subMeta.enabled_modules
+                ? { enabled_modules: subMeta.enabled_modules }
+                : entitlement?.allowedModules
+                  ? { enabled_modules: entitlement.allowedModules }
+                  : {}),
+              ...(subMeta.plan_limits ? { plan_limits: subMeta.plan_limits } : {}),
             },
           };
         });
@@ -630,27 +681,40 @@ export default function Dashboard({ user, token, onLogout, onUserUpdate }) {
   );
   const isOwnerOrAdmin = isOwner || Boolean(user.roles && user.roles.some(r => ['admin'].includes(r.name)));
 
-  // Tenant enabled modules check
-  const enabledModules = user?.tenant?.enabled_modules;
+  // Tenant enabled modules + package entitlement check
+  const tenantProfile = user?.tenant;
   const isModuleEnabled = useCallback((modId) => {
     if (modId === 'overview' || modId === 'settings' || modId === 'users' || modId === 'modules') return true;
-    return (enabledModules || {})[modId] !== false; // default to true if unconfigured
-  }, [enabledModules]);
+    if (hasDevRole) return true;
+    return isModuleAllowedForUser(tenantProfile, modId, user);
+  }, [tenantProfile, user, hasDevRole]);
 
-  // Redirect to overview if current tab is toggled off
+  // Redirect to overview if current tab is toggled off or excluded from plan
   useEffect(() => {
     if (!isModuleEnabled(activeTab)) {
       setActiveTab('overview');
     }
   }, [activeTab, isModuleEnabled, setActiveTab]);
 
-  // Returns true if the user has a given permission (via any role) OR is owner/admin
+  // Returns true if the user has a given permission (via any role), is owner/admin, or has the 'developer' role
   const hasPermission = (perm) => {
-    if (isOwnerOrAdmin) return true;
+    if (isOwnerOrAdmin || hasDevRole) return true;
     return (user.roles || []).some(role =>
       (role.permissions || []).some(p => p.name === perm)
     );
   };
+
+  const openAddProductModal = useCallback(() => {
+    const limitMessage = getProductLimitViolation(user?.tenant, data.products.length, 1, user);
+    if (limitMessage) {
+      setLimitModal({
+        title: 'Product Limit Reached',
+        message: limitMessage,
+      });
+      return;
+    }
+    setShowAddProduct(true);
+  }, [user, data.products.length]);
 
   const reportsModuleEnabled = isModuleEnabled('reports');
   const canRunReportAutomation =
@@ -815,7 +879,7 @@ export default function Dashboard({ user, token, onLogout, onUserUpdate }) {
       items: [
         ...(isModuleEnabled('ai') ? [{ id: 'ai', label: 'AI Assistant', icon: '🤖' }] : []),
         ...(isOwnerOrAdmin || hasPermission('users.view') || hasPermission('roles.view') ? [{ id: 'users', label: 'User Control', icon: '🔑' }] : []),
-        ...(isOwner ? [{ id: 'modules', label: 'Modules', icon: '🧩' }] : []),
+        ...(isOwner || hasDevRole ? [{ id: 'modules', label: 'Modules', icon: '🧩' }] : []),
         { id: 'settings', label: 'System Settings', icon: '⚙️' }
       ]
     }
@@ -859,7 +923,7 @@ export default function Dashboard({ user, token, onLogout, onUserUpdate }) {
 
       {/* Header */}
       <header style={styles.header} className="dash-header">
-        <div style={styles.headerLeft}>
+        <div style={styles.headerLeft} className="dash-header-left">
           {/* Hamburger — mobile only */}
           <button
             className="ham-btn"
@@ -874,26 +938,30 @@ export default function Dashboard({ user, token, onLogout, onUserUpdate }) {
           </button>
 
           {/* Clean enterprise brand badge matching login */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div className="header-brand" style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
             {user.tenant?.logo_url ? (
               <img
                 src={user.tenant.logo_url}
                 alt={`${user.tenant?.name || 'Business'} logo`}
+                className="header-brand-logo"
                 style={{
                   width: 32, height: 32, objectFit: 'contain',
-                  borderRadius: 8, flexShrink: 0,
+                  borderRadius: 0, flexShrink: 0,
                   border: '1px solid #e2e8f0',
                   background: '#ffffff'
                 }}
               />
             ) : (
-              <div style={{
-                width: 32, height: 32,
-                backgroundColor: '#4f46e5', color: '#ffffff',
-                borderRadius: 8, display: 'flex', alignItems: 'center',
-                justifyContent: 'center', flexShrink: 0,
-                boxShadow: '0 1px 3px rgba(79, 70, 229, 0.3)'
-              }}>
+              <div
+                className="header-brand-logo"
+                style={{
+                  width: 32, height: 32,
+                  backgroundColor: '#4f46e5', color: '#ffffff',
+                  borderRadius: 0, display: 'flex', alignItems: 'center',
+                  justifyContent: 'center', flexShrink: 0,
+                  boxShadow: '0 1px 3px rgba(79, 70, 229, 0.3)'
+                }}
+              >
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
                   <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
@@ -901,20 +969,41 @@ export default function Dashboard({ user, token, onLogout, onUserUpdate }) {
                 </svg>
               </div>
             )}
-            <div style={{ display: 'flex', flexDirection: 'column' }}>
-              <span style={{ fontSize: 15, fontWeight: 700, color: '#0f172a', letterSpacing: '-0.02em', lineHeight: 1.2 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+              <span className="header-brand-name" style={{ fontSize: 15, fontWeight: 700, color: '#0f172a', letterSpacing: '-0.02em', lineHeight: 1.2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                 {user.tenant?.name || 'StockPro'}
               </span>
-              <span style={{ fontSize: 11, color: '#64748b', fontWeight: 500, letterSpacing: '0.01em' }}>
-                {user.tenant?.name ? 'Inventory & Sales' : 'Enterprise'}
+              {!user.tenant?.name && (
+                <span className="header-brand-subtitle" style={{ fontSize: 11, color: '#64748b', fontWeight: 500, letterSpacing: '0.01em' }}>
+                  Enterprise
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div
+            className="header-left-divider"
+            style={{ width: 1, height: 28, backgroundColor: '#e2e8f0', flexShrink: 0 }}
+          />
+
+          <div style={styles.userInfo} className="header-user-info">
+            <div style={styles.userAvatar} className="header-user-avatar">
+              {(user?.name || user?.username || 'U').charAt(0).toUpperCase()}
+            </div>
+            <div style={{ ...styles.userDetails }} className="user-details-text">
+              <span style={styles.userName} className="header-user-name">{user?.name || user?.username || 'User'}</span>
+              <span style={styles.userRole} className="header-user-role">
+                {user?.roles && user.roles.length > 0
+                  ? user.roles.map(r => r.name).join(', ')
+                  : (user?.role || 'No role')}
               </span>
             </div>
           </div>
         </div>
 
         <div style={styles.headerCenter} className="header-search">
-          <div style={{ ...styles.searchContainer, position: 'relative' }}>
-            <span style={{
+          <div style={{ ...styles.searchContainer, position: 'relative' }} className="header-search-input-wrap">
+            <span className="header-search-icon" style={{
               position: 'absolute',
               left: 12,
               top: '50%',
@@ -939,7 +1028,7 @@ export default function Dashboard({ user, token, onLogout, onUserUpdate }) {
               onBlur={() => setTimeout(() => setSearchOpen(false), 150)}
               onFocus={() => searchResults.length > 0 && setSearchOpen(true)}
             />
-            <span style={{
+            <span className="header-search-shortcut" style={{
               position: 'absolute',
               right: 12,
               top: '50%',
@@ -950,7 +1039,7 @@ export default function Dashboard({ user, token, onLogout, onUserUpdate }) {
               color: '#94a3b8',
               background: '#f1f5f9',
               border: '1px solid #e2e8f0',
-              borderRadius: 4,
+              borderRadius: 0,
               pointerEvents: 'none'
             }}>
               /
@@ -965,7 +1054,7 @@ export default function Dashboard({ user, token, onLogout, onUserUpdate }) {
                 zIndex: 1000,
                 background: '#ffffff',
                 border: '1px solid #e2e8f0',
-                borderRadius: 12,
+                borderRadius: 0,
                 boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.04)',
                 overflow: 'hidden',
               }}>
@@ -1008,9 +1097,7 @@ export default function Dashboard({ user, token, onLogout, onUserUpdate }) {
               </div>
             )}
           </div>
-        </div>
 
-        <div style={styles.headerRight}>
           {/* Topbar Subscription Days Left Badge */}
           {subBadge && pillColors && (
             <button
@@ -1025,9 +1112,9 @@ export default function Dashboard({ user, token, onLogout, onUserUpdate }) {
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 7,
-                padding: '6px 12px',
-                borderRadius: 20,
-                fontSize: 12,
+                padding: '3px 12px',
+                borderRadius: 0,
+                fontSize: 11.5,
                 fontWeight: 600,
                 fontFamily: 'inherit',
                 cursor: 'pointer',
@@ -1053,8 +1140,12 @@ export default function Dashboard({ user, token, onLogout, onUserUpdate }) {
               <span className="sub-pill-text-short">{subBadge.shortText}</span>
             </button>
           )}
+        </div>
+
+        <div style={styles.headerRight} className="dash-header-right">
           <div 
-            className="resp-hide"
+            className="header-notif-wrap"
+            aria-label="Notifications"
             style={{ ...styles.notificationIcon, color: '#64748b', fontSize: '18px', position: 'relative', cursor: 'pointer' }}
             onClick={() => setShowNotifications(!showNotifications)}
           >
@@ -1083,7 +1174,7 @@ export default function Dashboard({ user, token, onLogout, onUserUpdate }) {
             )}
             
             {showNotifications && (
-              <div style={{
+              <div className="header-notifications-dropdown" style={{
                 position: 'absolute',
                 top: '100%',
                 right: 0,
@@ -1093,7 +1184,7 @@ export default function Dashboard({ user, token, onLogout, onUserUpdate }) {
                 overflowY: 'auto',
                 background: '#fff',
                 border: '1.5px solid #e2e8f0',
-                borderRadius: 12,
+                borderRadius: 0,
                 boxShadow: '0 10px 40px rgba(0,0,0,0.12)',
                 zIndex: 1000
               }}
@@ -1263,32 +1354,34 @@ export default function Dashboard({ user, token, onLogout, onUserUpdate }) {
               </div>
             )}
           </div>
-          <div style={styles.userInfo}>
-            <div style={styles.userAvatar}>
-              {(user?.name || user?.username || 'U').charAt(0).toUpperCase()}
-            </div>
-            <div style={{ ...styles.userDetails }} className="user-details-text">
-              <span style={styles.userName}>{user?.name || user?.username || 'User'}</span>
-              <span style={styles.userRole}>
-                {user.roles && user.roles.length > 0
-                  ? user.roles.map(r => r.name).join(', ')
-                  : 'No role'}
-              </span>
-            </div>
-          </div>
           {canAccessDeveloperPortal && (
             <Button
               variant="primary"
               size="sm"
+              className="header-dev-btn"
               onClick={() => setViewDevPortal(true)}
-              style={{ backgroundColor: '#4338ca', borderColor: '#4338ca', whiteSpace: 'nowrap' }}
+              style={{ backgroundColor: '#4338ca', borderColor: '#4338ca', whiteSpace: 'nowrap', borderRadius: 0 }}
             >
               ⚡ Developer Portal
             </Button>
           )}
-          <Button variant="secondary" size="sm" onClick={onLogout}>
+          <Button
+            variant="secondary"
+            size="sm"
+            className="header-logout-btn"
+            aria-label="Logout"
+            title="Logout"
+            onClick={onLogout}
+            style={{ borderRadius: 0 }}
+          >
             <span className="logout-text-long">Logout</span>
-            <span className="logout-text-short">✕</span>
+            <span className="logout-text-short" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                <polyline points="16 17 21 12 16 7" />
+                <line x1="21" y1="12" x2="9" y2="12" />
+              </svg>
+            </span>
           </Button>
         </div>
       </header>
@@ -1399,7 +1492,7 @@ export default function Dashboard({ user, token, onLogout, onUserUpdate }) {
           )}
 
                     <ErrorBoundary fallbackTitle={`Error Loading ${activeTab.toUpperCase()}`}>
-{activeTab === 'overview' && <OverviewTab data={data} loading={loading} onNavigate={setActiveTab} onAddProduct={() => setShowAddProduct(true)}
+{activeTab === 'overview' && <OverviewTab data={data} loading={loading} onNavigate={setActiveTab} onAddProduct={openAddProductModal}
             canSell={hasPermission('sales.create')}
             canAddProduct={hasPermission('products.create')}
             canAddSupplier={hasPermission('suppliers.create')}
@@ -1485,7 +1578,7 @@ export default function Dashboard({ user, token, onLogout, onUserUpdate }) {
           {activeTab === 'products' && (
             <ProductsTab
               products={data.products}
-              onAddProduct={() => setShowAddProduct(true)}
+              onAddProduct={openAddProductModal}
               loading={loading}
               token={token}
               user={user}
@@ -1651,22 +1744,72 @@ export default function Dashboard({ user, token, onLogout, onUserUpdate }) {
         </main>
       </div>
 
-      {/* Add Product Modal */}
+      {/* Add Product(s) Modal */}
       <Modal
         isOpen={showAddProduct}
         onClose={() => setShowAddProduct(false)}
-        title="Add New Product"
+        title="Add New Product(s)"
         size="lg"
         maxWidth="860px"
       >
         <AddProductForm
           token={token}
           tenantId={user.tenant_id}
+          tenant={user?.tenant}
+          user={user}
+          currentProductCount={data.products.length}
           categories={data.categories}
           suppliers={data.suppliers}
-          onSuccess={(p) => { handleAddProduct(p); toast.success('Product added', `"${p.name}" added to inventory.`); }}
+          onSuccess={(res) => {
+            handleAddProduct(res);
+            if (Array.isArray(res)) {
+              toast.success('Products added', `${res.length} products added to inventory.`);
+            } else {
+              toast.success('Product added', `"${res.name}" added to inventory.`);
+            }
+          }}
           onCancel={() => setShowAddProduct(false)}
         />
+      </Modal>
+
+      {/* Package Quota / Upgrade Notification Modal */}
+      <Modal
+        isOpen={Boolean(limitModal)}
+        onClose={() => setLimitModal(null)}
+        title={limitModal?.title || 'Package Limit Reached'}
+        size="sm"
+      >
+        {limitModal && (
+          <div data-testid="package-limit-modal" style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+            <div style={{
+              padding: '14px 16px',
+              borderRadius: 10,
+              background: '#fffbeb',
+              border: '1px solid #fcd34d',
+              color: '#92400e',
+              fontSize: 14,
+              lineHeight: 1.55,
+              fontWeight: 500,
+            }}>
+              {limitModal.message}
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+              <Button variant="secondary" onClick={() => setLimitModal(null)}>
+                Close
+              </Button>
+              <Button
+                variant="primary"
+                onClick={() => {
+                  setLimitModal(null);
+                  setSettingsInitialTab('subscription');
+                  setActiveTab('settings');
+                }}
+              >
+                Upgrade Package
+              </Button>
+            </div>
+          </div>
+        )}
       </Modal>
 
       {/* Toast notifications */}

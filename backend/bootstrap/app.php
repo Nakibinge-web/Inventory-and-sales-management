@@ -17,6 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'tenant'    => \App\Http\Middleware\EnsureTenantMiddleware::class,
             'role'      => \App\Http\Middleware\RequireRole::class,
             'developer' => \App\Http\Middleware\EnsureDeveloper::class,
+            'module'    => \App\Http\Middleware\CheckModuleAccess::class,
         ]);
         $middleware->api(prepend: [
             \App\Http\Middleware\LogApiRequests::class,

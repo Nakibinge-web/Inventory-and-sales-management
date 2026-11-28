@@ -6,9 +6,11 @@ import { getDefaultExpiredMessage } from '../utils/subscription';
 
 function formatPlanName(plan) {
   const key = String(plan || '').toLowerCase();
+  if (key === 'business_plus' || key === 'business plus' || key === 'b+') return 'Business Plus (B+)';
   if (key === 'business') return 'Business Plan';
   if (key === 'enterprise') return 'Enterprise Plan';
   if (key === 'starter') return 'Starter Plan';
+  if (key === 'free') return 'Free Plan';
   if (key === 'trial') return 'Free Trial';
   return plan ? String(plan) : 'Subscription';
 }
@@ -84,7 +86,7 @@ export default function SubscriptionExpiredScreen({
                 width: 32,
                 height: 32,
                 objectFit: 'contain',
-                borderRadius: 8,
+                borderRadius: 0,
                 border: '1px solid #e2e8f0',
                 background: '#ffffff',
               }}
@@ -96,7 +98,7 @@ export default function SubscriptionExpiredScreen({
                 height: 32,
                 backgroundColor: '#4f46e5',
                 color: '#ffffff',
-                borderRadius: 8,
+                borderRadius: 0,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -134,7 +136,7 @@ export default function SubscriptionExpiredScreen({
               {user.name}
             </span>
           )}
-          <Button variant="secondary" size="sm" onClick={onLogout}>
+          <Button variant="secondary" size="sm" onClick={onLogout} style={{ borderRadius: 0 }}>
             Sign Out
           </Button>
         </div>
@@ -158,7 +160,7 @@ export default function SubscriptionExpiredScreen({
             maxWidth: 540,
             backgroundColor: '#ffffff',
             border: '1px solid #fecaca',
-            borderRadius: 16,
+            borderRadius: 0,
             boxShadow: '0 20px 45px -15px rgba(15, 23, 42, 0.12)',
             padding: '36px 32px',
             textAlign: 'center',

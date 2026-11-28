@@ -2,15 +2,40 @@ import React, { useState, useEffect, useRef } from 'react';
 import styles from '../styles/dashboardStyles';
 import { API_URL } from '../config/api';
 
+const WELCOME_MESSAGE = {
+  id: 'welcome',
+  role: 'assistant',
+  text: "Hi! I'm your AI business analyst. I have access to your sales, purchases, inventory, and revenue data.\n\nAsk me anything — or pick a quick question below to get started.",
+};
+
+function formatChatRow(row) {
+  const text =
+    row.role === 'assistant' && row.failover_used
+      ? `${row.message}\n\n_(Automatically failed over to ${row.provider_label || row.provider} after primary API limit.)_`
+      : row.message;
+
+  return {
+    id: row.id,
+    role: row.role,
+    text,
+    providerLabel: row.provider_label || null,
+    createdAt: row.created_at || null,
+  };
+}
+
+function formatChatTime(iso) {
+  if (!iso) return '';
+  const dt = new Date(iso);
+  if (Number.isNaN(dt.getTime())) return '';
+  return dt.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
 function AiTab({ token, data, user }) {
   const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', Accept: 'application/json' };
 
-  const [messages, setMessages] = useState([
-    {
-      role: 'assistant',
-      text: "Hi! I'm your AI business analyst. I have access to your sales, purchases, inventory, and revenue data.\n\nAsk me anything — or pick a quick question below to get started.",
-    },
-  ]);
+  const [messages, setMessages] = useState([WELCOME_MESSAGE]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [clearingChat, setClearingChat] = useState(false);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [cooldown, setCooldown] = useState(0); // seconds remaining
@@ -18,6 +43,7 @@ function AiTab({ token, data, user }) {
   const [switchingProvider, setSwitchingProvider] = useState(false);
   const [providerNotice, setProviderNotice] = useState(null);
   const bottomRef = useRef(null);
+  const messageRefs = useRef({});
   const cooldownRef = useRef(null);
 
   const isPrivilegedOwner = (user?.roles || []).some(
@@ -35,21 +61,39 @@ function AiTab({ token, data, user }) {
 
   useEffect(() => {
     let cancelled = false;
-    fetch(`${API_URL}/ai/status`, {
-      headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
-    })
+    const authHeaders = { Authorization: `Bearer ${token}`, Accept: 'application/json' };
+
+    // Reset immediately on account/tenant switch so prior session messages never leak across accounts
+    setMessages([WELCOME_MESSAGE]);
+    setHistoryLoading(true);
+
+    fetch(`${API_URL}/ai/status`, { headers: authHeaders })
       .then((r) => (r.ok ? r.json() : null))
-      .then((json) => {
-        if (!cancelled && json?.success && json.data) {
-          setAiStatus(json.data);
+      .then((statusJson) => {
+        if (!cancelled && statusJson?.success && statusJson.data) {
+          setAiStatus(statusJson.data);
         }
       })
       .catch(() => {});
+
+    fetch(`${API_URL}/ai/chats`, { headers: authHeaders })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((chatsJson) => {
+        if (cancelled) return;
+        if (chatsJson?.success && Array.isArray(chatsJson.data) && chatsJson.data.length > 0) {
+          setMessages(chatsJson.data.map(formatChatRow));
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setHistoryLoading(false);
+      });
+
     return () => {
       cancelled = true;
       clearInterval(cooldownRef.current);
     };
-  }, [token]);
+  }, [token, user?.id]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -102,8 +146,9 @@ function AiTab({ token, data, user }) {
   const send = async (questionText) => {
     const q = (questionText ?? input).trim();
     if (!q || loading || cooldown > 0) return;
+    const tempId = `pending-${Date.now()}`;
     setInput('');
-    setMessages(prev => [...prev, { role: 'user', text: q }]);
+    setMessages(prev => [...prev, { id: tempId, role: 'user', text: q, createdAt: new Date().toISOString() }]);
     setLoading(true);
     try {
       const res = await fetch(`${API_URL}/ai/chat`, { method: 'POST', headers, body: JSON.stringify({ question: q }) });
@@ -114,7 +159,7 @@ function AiTab({ token, data, user }) {
           : json.security_blocked
             ? `🛡️ ${json.message}`
             : json.message || 'The AI service returned an error.';
-        setMessages(prev => [...prev, { role: 'assistant', text: msg }]);
+        setMessages(prev => [...prev, { id: `err-${Date.now()}`, role: 'assistant', text: msg }]);
         if (res.status === 429) startCooldown(30);
       } else {
         if (json.provider_label) {
@@ -127,37 +172,148 @@ function AiTab({ token, data, user }) {
         const answerText = json.failover_used
           ? `${json.answer}\n\n_(Automatically failed over to ${json.provider_label || json.provider} after primary API limit.)_`
           : json.answer;
-        setMessages(prev => [...prev, { role: 'assistant', text: answerText }]);
+        setMessages(prev => {
+          const updated = prev.map((m) =>
+            m.id === tempId && json.user_message
+              ? { ...m, id: json.user_message.id, createdAt: json.user_message.created_at || m.createdAt }
+              : m
+          );
+          return [
+            ...updated,
+            {
+              id: json.assistant_message?.id || `ai-${Date.now()}`,
+              role: 'assistant',
+              text: answerText,
+              providerLabel: json.provider_label || null,
+              createdAt: json.assistant_message?.created_at || new Date().toISOString(),
+            },
+          ];
+        });
       }
     } catch {
-      setMessages(prev => [...prev, { role: 'assistant', text: '⚠️ Could not reach the server. Please check your connection.' }]);
+      setMessages(prev => [...prev, { id: `neterr-${Date.now()}`, role: 'assistant', text: '⚠️ Could not reach the server. Please check your connection.' }]);
     } finally {
       setLoading(false);
     }
   };
 
-  // Simple markdown-ish renderer: bold, bullets, line breaks
+  const handleClearChat = async () => {
+    if (clearingChat || loading) return;
+    setClearingChat(true);
+    try {
+      await fetch(`${API_URL}/ai/chats`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+      });
+    } catch {
+      // Clear local view even if offline; next online load reflects DB state
+    } finally {
+      setMessages([{ id: 'cleared', role: 'assistant', text: 'Chat cleared. What would you like to know?' }]);
+      setClearingChat(false);
+    }
+  };
+
+  const previousUserMessages = messages.filter((m) => m.role === 'user');
+
+  const AI_FONT_FAMILY = "'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+
+  const formatInline = (segment) => {
+    const cleaned = segment.replace(/#{1,6}\s*/g, '');
+    return cleaned.split(/\*\*(.*?)\*\*/g).map((part, j) =>
+      j % 2 === 1 ? <strong key={j}>{part}</strong> : part
+    );
+  };
+
+  // Rich chat text renderer: strips '##' markdown prefixes, renders bold headings and real HTML bullets
   const renderText = (text) => {
-    return text.split('\n').map((line, i) => {
-      // Bold: **text**
-      const parts = line.split(/\*\*(.*?)\*\*/g).map((part, j) =>
-        j % 2 === 1 ? <strong key={j}>{part}</strong> : part
+    const lines = String(text || '').split('\n');
+    const blocks = [];
+    let bulletItems = [];
+
+    const flushBullets = (keyPrefix) => {
+      if (bulletItems.length === 0) return;
+      blocks.push(
+        <ul
+          key={`ul-${keyPrefix}`}
+          style={{
+            margin: '6px 0 8px',
+            paddingLeft: 20,
+            listStyleType: 'disc',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 4,
+            fontFamily: AI_FONT_FAMILY,
+          }}
+        >
+          {bulletItems.map((item, idx) => (
+            <li
+              key={idx}
+              style={{
+                paddingLeft: 2,
+                lineHeight: 1.6,
+                listStyleType: item.nested ? 'circle' : 'disc',
+                marginLeft: item.nested ? 16 : 0,
+              }}
+            >
+              {formatInline(item.content)}
+            </li>
+          ))}
+        </ul>
       );
-      const isBullet = line.startsWith('- ') || line.startsWith('• ');
-      if (isBullet) {
-        return <div key={i} style={{ display: 'flex', gap: 8, marginBottom: 3 }}><span style={{ color: '#4f46e5', flexShrink: 0 }}>•</span><span>{parts}</span></div>;
+      bulletItems = [];
+    };
+
+    lines.forEach((rawLine, i) => {
+      const headingMatch = rawLine.match(/^\s*#{1,6}\s+(.+)$/);
+      if (headingMatch) {
+        flushBullets(i);
+        const headingText = headingMatch[1].replace(/\*\*/g, '').trim();
+        blocks.push(
+          <div
+            key={`h-${i}`}
+            style={{
+              fontWeight: 700,
+              fontSize: 14.5,
+              marginTop: blocks.length > 0 ? 10 : 0,
+              marginBottom: 4,
+              fontFamily: AI_FONT_FAMILY,
+            }}
+          >
+            {headingText}
+          </div>
+        );
+        return;
       }
-      return <div key={i} style={{ marginBottom: line ? 4 : 8 }}>{parts}</div>;
+
+      const bulletMatch = rawLine.match(/^(\s*)[-*•+]\s+(.+)$/);
+      if (bulletMatch) {
+        bulletItems.push({
+          nested: bulletMatch[1].length >= 2,
+          content: bulletMatch[2],
+        });
+        return;
+      }
+
+      flushBullets(i);
+      const cleanLine = rawLine.replace(/^\s*#{1,6}\s*/g, '');
+      blocks.push(
+        <div key={`p-${i}`} style={{ marginBottom: cleanLine ? 4 : 8, fontFamily: AI_FONT_FAMILY }}>
+          {formatInline(cleanLine)}
+        </div>
+      );
     });
+
+    flushBullets('end');
+    return blocks;
   };
 
   const activeProviderLabel = aiStatus?.active_label || 'Mistral AI / Google Gemini';
   const currentSelection = aiStatus?.tenant_override || 'auto';
 
   return (
-    <div style={styles.pageContainer}>
+    <div style={{ ...styles.pageContainer, fontFamily: AI_FONT_FAMILY }} data-testid="ai-chat-page">
       {/* Header */}
-      <div className="section-hero" style={{ background: '#ffffff', borderRadius: 14, padding: '24px 28px', marginBottom: 24, border: '1px solid #e2e8f0', boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.04), 0 4px 12px -2px rgba(0, 0, 0, 0.03)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16 }}>
+      <div className="section-hero" style={{ background: '#ffffff', borderRadius: 0, padding: '24px 28px', marginBottom: 24, border: '1px solid #e2e8f0', boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.04), 0 4px 12px -2px rgba(0, 0, 0, 0.03)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
           <div style={{ width: 44, height: 44, borderRadius: 10, background: '#eef2ff', border: '1px solid #c7d2fe', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, flexShrink: 0 }}>🤖</div>
           <div>
@@ -218,36 +374,59 @@ function AiTab({ token, data, user }) {
         )}
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 300px', gap: 20, alignItems: 'start' }}>
+      <div className="ai-layout" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 300px', gap: 20, alignItems: 'start' }}>
 
         {/* ── Chat panel ── */}
-        <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 14, overflow: 'hidden', display: 'flex', flexDirection: 'column', boxShadow: '0 1px 4px rgba(0,0,0,0.05)' }}>
+        <div style={{ minWidth: 0, background: '#fff', border: '1px solid #e2e8f0', borderRadius: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column', boxShadow: '0 1px 4px rgba(0,0,0,0.05)' }}>
 
           {/* Messages */}
           <div style={{ flex: 1, overflowY: 'auto', padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 16, minHeight: 420, maxHeight: 560 }}>
-            {messages.map((msg, i) => (
-              <div key={i} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', flexDirection: msg.role === 'user' ? 'row-reverse' : 'row' }}>
-                {/* Avatar */}
-                <div style={{
-                  width: 34, height: 34, borderRadius: 10, flexShrink: 0,
-                  background: msg.role === 'user' ? '#4f46e5' : 'linear-gradient(135deg, #4f46e5, #7c3aed)',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  fontSize: 15, color: '#fff', fontWeight: 700,
-                }}>
-                  {msg.role === 'user' ? '👤' : '🤖'}
-                </div>
-                {/* Bubble */}
-                <div style={{
-                  maxWidth: '78%', padding: '12px 16px', borderRadius: msg.role === 'user' ? '14px 4px 14px 14px' : '4px 14px 14px 14px',
-                  background: msg.role === 'user' ? '#4f46e5' : '#f8fafc',
-                  border: msg.role === 'user' ? 'none' : '1px solid #e2e8f0',
-                  color: msg.role === 'user' ? '#fff' : '#0f172a',
-                  fontSize: 14, lineHeight: '1.6',
-                }}>
-                  {renderText(msg.text)}
-                </div>
+            {historyLoading && messages.length <= 1 && (
+              <div style={{ fontSize: 12, color: '#64748b', textAlign: 'center', padding: '4px 0' }}>
+                Loading previous conversation…
               </div>
-            ))}
+            )}
+            {messages.map((msg, i) => {
+              const msgKey = msg.id ?? `idx-${i}`;
+              const timeLabel = formatChatTime(msg.createdAt);
+              return (
+                <div
+                  key={msgKey}
+                  ref={(el) => {
+                    if (el) messageRefs.current[msgKey] = el;
+                  }}
+                  style={{ display: 'flex', gap: 10, alignItems: 'flex-start', flexDirection: msg.role === 'user' ? 'row-reverse' : 'row' }}
+                >
+                  {/* Avatar */}
+                  <div style={{
+                    width: 34, height: 34, borderRadius: 10, flexShrink: 0,
+                    background: msg.role === 'user' ? '#4f46e5' : 'linear-gradient(135deg, #4f46e5, #7c3aed)',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    fontSize: 15, color: '#fff', fontWeight: 700,
+                  }}>
+                    {msg.role === 'user' ? '👤' : '🤖'}
+                  </div>
+                  {/* Bubble */}
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: msg.role === 'user' ? 'flex-end' : 'flex-start', maxWidth: '78%' }}>
+                    <div data-testid={`ai-message-${msg.role}`} style={{
+                      padding: '12px 16px', borderRadius: msg.role === 'user' ? '14px 4px 14px 14px' : '4px 14px 14px 14px',
+                      background: msg.role === 'user' ? '#4f46e5' : '#f8fafc',
+                      border: msg.role === 'user' ? 'none' : '1px solid #e2e8f0',
+                      color: msg.role === 'user' ? '#fff' : '#0f172a',
+                      fontSize: 14, lineHeight: '1.6',
+                      fontFamily: AI_FONT_FAMILY,
+                    }}>
+                      {renderText(msg.text)}
+                    </div>
+                    {timeLabel && (
+                      <span style={{ fontSize: 10.5, color: '#94a3b8', marginTop: 4, padding: '0 4px' }}>
+                        {timeLabel}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
 
             {/* Typing indicator */}
             {loading && (
@@ -277,7 +456,7 @@ function AiTab({ token, data, user }) {
                 onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }}
                 placeholder="Ask anything about your business… (Enter to send, Shift+Enter for new line)"
                 rows={2}
-                style={{ flex: 1, padding: '10px 14px', border: '1.5px solid #e2e8f0', borderRadius: 10, fontSize: 14, fontFamily: 'inherit', resize: 'none', outline: 'none', background: '#fff', color: '#0f172a', lineHeight: '1.5' }}
+                style={{ flex: 1, padding: '10px 14px', border: '1.5px solid #e2e8f0', borderRadius: 10, fontSize: 14, fontFamily: AI_FONT_FAMILY, resize: 'none', outline: 'none', background: '#fff', color: '#0f172a', lineHeight: '1.5' }}
               />
               <button
                 onClick={() => send()}
@@ -291,11 +470,11 @@ function AiTab({ token, data, user }) {
           </div>
         </div>
 
-        {/* ── Right panel: quick prompts + data snapshot ── */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        {/* ── Right panel: quick prompts + previous messages + data snapshot ── */}
+        <div className="ai-sidebar" style={{ display: 'flex', flexDirection: 'column', gap: 14, minWidth: 0 }}>
 
           {/* Quick prompts */}
-          <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 14, padding: '18px 18px', boxShadow: '0 1px 4px rgba(0,0,0,0.04)' }}>
+          <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 0, padding: '18px 18px', boxShadow: '0 1px 4px rgba(0,0,0,0.04)' }}>
             <p style={{ margin: '0 0 12px', fontSize: 12, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.07em' }}>Quick Questions</p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {QUICK_PROMPTS.map(p => (
@@ -311,8 +490,47 @@ function AiTab({ token, data, user }) {
             </div>
           </div>
 
+          {/* User's previous messages */}
+          {previousUserMessages.length > 0 && (
+            <div data-testid="ai-chat-history-prompts" style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 0, padding: '18px 18px', boxShadow: '0 1px 4px rgba(0,0,0,0.04)' }}>
+              <p style={{ margin: '0 0 10px', fontSize: 12, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.07em' }}>
+                Your Previous Messages ({previousUserMessages.length})
+              </p>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 190, overflowY: 'auto' }}>
+                {previousUserMessages.slice().reverse().map((pm, idx) => {
+                  const key = pm.id ?? `prev-${idx}`;
+                  const ts = formatChatTime(pm.createdAt);
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => messageRefs.current[pm.id]?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+                      title="Scroll to message in conversation"
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 2,
+                        padding: '8px 10px',
+                        borderRadius: 8,
+                        border: '1px solid #e2e8f0',
+                        background: '#f8fafc',
+                        cursor: 'pointer',
+                        textAlign: 'left',
+                      }}
+                    >
+                      <span style={{ fontSize: 12.5, fontWeight: 500, color: '#1e293b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', width: '100%' }}>
+                        {pm.text}
+                      </span>
+                      {ts && <span style={{ fontSize: 10.5, color: '#94a3b8' }}>{ts}</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {/* Live data snapshot */}
-          <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 14, padding: '18px 18px', boxShadow: '0 1px 4px rgba(0,0,0,0.04)' }}>
+          <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 0, padding: '18px 18px', boxShadow: '0 1px 4px rgba(0,0,0,0.04)' }}>
             <p style={{ margin: '0 0 12px', fontSize: 12, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.07em' }}>Data in Context</p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {[
@@ -331,9 +549,13 @@ function AiTab({ token, data, user }) {
           </div>
 
           {/* Clear chat */}
-          <button onClick={() => setMessages([{ role: 'assistant', text: "Chat cleared. What would you like to know?" }])}
-            style={{ padding: '9px', borderRadius: 9, border: '1.5px solid #e2e8f0', background: '#fff', color: '#64748b', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
-            🗑 Clear Chat
+          <button
+            type="button"
+            onClick={handleClearChat}
+            disabled={clearingChat || loading}
+            style={{ padding: '9px', borderRadius: 9, border: '1.5px solid #e2e8f0', background: '#fff', color: '#64748b', fontSize: 13, fontWeight: 600, cursor: clearingChat || loading ? 'not-allowed' : 'pointer', opacity: clearingChat || loading ? 0.6 : 1 }}
+          >
+            {clearingChat ? 'Clearing…' : '🗑 Clear Chat'}
           </button>
         </div>
       </div>

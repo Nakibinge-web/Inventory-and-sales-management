@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Chat;
 use App\Models\Product;
 use App\Models\Role;
 use App\Models\Tenant;
@@ -273,5 +274,100 @@ class AiProviderAndSecurityTest extends TestCase
         $msg = (string) $failed->json('message');
         $this->assertStringContainsString('timed out while responding [cURL error 28]', $msg);
         $this->assertStringContainsString('[cURL error 6]', $msg);
+    }
+
+    public function test_chats_are_persisted_in_chats_table_and_isolated_between_tenants_and_users(): void
+    {
+        [$tenantA, $ownerA, $cashierA] = $this->createTenantWithOwner();
+
+        $ownerRole = Role::where('name', 'owner')->first();
+        $tenantB = Tenant::create([
+            'name'                    => 'Tenant B Rival Shop',
+            'email'                   => 'rival@tenantb.com',
+            'subscription_status'     => 'active',
+            'subscription_expires_at' => now()->addDays(30),
+        ]);
+        $ownerB = User::create([
+            'tenant_id' => $tenantB->id,
+            'name'      => 'Tenant B Owner',
+            'email'     => 'owner@tenantb.com',
+            'password'  => bcrypt('Secret123!'),
+            'is_active' => true,
+        ]);
+        $ownerB->roles()->attach($ownerRole->id);
+        $ownerB->load('roles');
+
+        Config::set('ai.provider', 'mistral');
+        Config::set('ai.providers.mistral.api_key', 'mistral-test-secret-123456');
+
+        Http::fake([
+            'https://api.mistral.ai/*' => Http::sequence()
+                ->push(['choices' => [['message' => ['content' => 'Tenant A Owner AI reply.']]]], 200)
+                ->push(['choices' => [['message' => ['content' => 'Tenant A Cashier AI reply.']]]], 200)
+                ->push(['choices' => [['message' => ['content' => 'Tenant B Owner AI reply.']]]], 200),
+        ]);
+
+        // 1. Tenant A Owner chats
+        $this->actingAs($ownerA)->postJson('/api/ai/chat', [
+            'question' => 'What are Tenant A top products?',
+        ])->assertStatus(200);
+
+        // 2. Tenant A Cashier chats
+        $this->actingAs($cashierA)->postJson('/api/ai/chat', [
+            'question' => 'Is Rice in stock?',
+        ])->assertStatus(200);
+
+        // 3. Tenant B Owner chats
+        $this->actingAs($ownerB)->postJson('/api/ai/chat', [
+            'question' => 'How much profit did Tenant B make?',
+        ])->assertStatus(200);
+
+        // Verify exact rows in `chats` table
+        $this->assertDatabaseHas('chats', [
+            'tenant_id' => $tenantA->id,
+            'user_id'   => $ownerA->id,
+            'role'      => 'user',
+            'message'   => 'What are Tenant A top products?',
+        ]);
+        $this->assertDatabaseHas('chats', [
+            'tenant_id' => $tenantA->id,
+            'user_id'   => $ownerA->id,
+            'role'      => 'assistant',
+            'message'   => 'Tenant A Owner AI reply.',
+        ]);
+        $this->assertDatabaseHas('chats', [
+            'tenant_id' => $tenantB->id,
+            'user_id'   => $ownerB->id,
+            'role'      => 'user',
+            'message'   => 'How much profit did Tenant B make?',
+        ]);
+
+        // Tenant A Owner sees only their own Tenant A history
+        $histA = $this->actingAs($ownerA)->getJson('/api/ai/chats')->assertOk();
+        $histA->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.message', 'What are Tenant A top products?')
+            ->assertJsonPath('data.1.message', 'Tenant A Owner AI reply.');
+
+        // Tenant B Owner sees ONLY Tenant B history even if spoofing tenant_id / user_id params
+        $histB = $this->actingAs($ownerB)
+            ->getJson("/api/ai/chats?tenant_id={$tenantA->id}&user_id={$ownerA->id}")
+            ->assertOk();
+        $histB->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.message', 'How much profit did Tenant B make?')
+            ->assertJsonPath('data.1.message', 'Tenant B Owner AI reply.');
+        $this->assertStringNotContainsString('Tenant A', $histB->getContent());
+
+        // BelongsToTenant global scope enforces tenant isolation directly on the Chat model
+        app()->instance('current_tenant', $tenantB);
+        $this->assertSame(0, Chat::where('tenant_id', $tenantA->id)->count());
+        app()->forgetInstance('current_tenant');
+
+        // Clearing history as Tenant B never deletes Tenant A's saved chats
+        $this->actingAs($ownerB)->deleteJson('/api/ai/chats')
+            ->assertOk()
+            ->assertJsonPath('deleted', 2);
+
+        $this->assertSame(4, Chat::where('tenant_id', $tenantA->id)->count());
+        $this->assertSame(0, Chat::where('tenant_id', $tenantB->id)->count());
     }
 }

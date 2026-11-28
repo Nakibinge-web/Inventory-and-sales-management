@@ -13,38 +13,49 @@ export const NEXUMPAY_PLANS = {
   starter: {
     id: 'starter',
     name: 'Starter Plan',
-    badge: 'Solo Retailers',
-    tagline: 'For boutique shops, electronics counters, and solo store owners.',
+    badge: 'Essential Suite',
+    tagline: 'Core inventory and POS operations for small shops and startups.',
     monthlyPrice: 1000,
     annualMonthlyRate: 1000,
     annualPrice: 1000,
     features: [
-      'Up to 1,000 catalog items',
-      '2 active POS registers',
-      '3 staff accounts with roles',
-      'Low-stock threshold alerts',
-      'Customer accounts & receipts',
-      'Automated SKU generation',
-      'Daily sales & profit summaries',
+      'Up to 200 products',
+      '10 users (1 owner and 9 other users)',
+      'Point of sale (POS) terminal',
+      'Products, Stock & Categories',
+      'Sales History, Purchases & Movements',
+      'Reports',
     ],
   },
   business: {
     id: 'business',
     name: 'Business Plan',
-    badge: 'Most Popular',
-    tagline: 'For supermarkets, high-traffic retailers, and wholesale depots.',
+    badge: 'Growing Teams',
+    tagline: 'For growing stores managing customers, suppliers, and documents.',
     monthlyPrice: 2000,
     annualMonthlyRate: 2000,
     annualPrice: 2000,
     features: [
-      'Unlimited catalog items & categories',
-      'Unlimited POS sales transactions',
-      'Up to 10 staff accounts & shifts',
-      'Granular cashier permissions',
-      'Supplier purchase orders & dues',
-      'Customer credit ledgers & tax bills',
-      'Built-in AI inventory assistant',
-      'Priority phone & on-site support',
+      'Up to 1,000 products',
+      'Up to 10 staff accounts',
+      'All features in Starter',
+      'Customers & Suppliers',
+      'Documents (Invoices and Quotations)',
+    ],
+  },
+  business_plus: {
+    id: 'business_plus',
+    name: 'Business Plus (B+)',
+    badge: 'Most Popular',
+    tagline: 'Unlimited products, users, and built-in AI assistant insights.',
+    monthlyPrice: 3000,
+    annualMonthlyRate: 3000,
+    annualPrice: 3000,
+    features: [
+      'Unlimited products',
+      'Unlimited users',
+      'All features in Business',
+      'AI Assistant',
     ],
   },
 };
@@ -86,7 +97,11 @@ export default function NexumPayCheckoutModal({
   onPaymentSuccess,
 }) {
   const [selectedPlanId, setSelectedPlanId] = useState(
-    initialPlanId === 'business' ? 'business' : 'starter'
+    initialPlanId === 'business_plus'
+      ? 'business_plus'
+      : initialPlanId === 'business'
+        ? 'business'
+        : 'starter'
   );
   const [billingCycle, setBillingCycle] = useState(
     initialBillingCycle === 'annual' ? 'annual' : 'monthly'
@@ -95,7 +110,11 @@ export default function NexumPayCheckoutModal({
 
   // Sync props when opened with a new plan/cycle
   useEffect(() => {
-    if (initialPlanId === 'starter' || initialPlanId === 'business') {
+    if (
+      initialPlanId === 'starter' ||
+      initialPlanId === 'business' ||
+      initialPlanId === 'business_plus'
+    ) {
       setSelectedPlanId(initialPlanId);
     }
   }, [initialPlanId]);
@@ -230,6 +249,12 @@ export default function NexumPayCheckoutModal({
             parsed.tenant.subscription_status = 'active';
             parsed.tenant.is_subscription_expired = false;
             parsed.tenant.subscription_expires_at = nextExpiresAt;
+            if (transactionObj?.tenant_subscription?.enabled_modules) {
+              parsed.tenant.enabled_modules = transactionObj.tenant_subscription.enabled_modules;
+            }
+            if (transactionObj?.tenant_subscription?.plan_limits) {
+              parsed.tenant.plan_limits = transactionObj.tenant_subscription.plan_limits;
+            }
             localStorage.setItem('user', JSON.stringify(parsed));
             try {
               window.dispatchEvent(new CustomEvent('subscription_updated', { detail: parsed }));

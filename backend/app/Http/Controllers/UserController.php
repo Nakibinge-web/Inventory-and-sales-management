@@ -67,7 +67,23 @@ class UserController extends Controller
             return response()->json(['success' => false, 'message' => 'You do not have permission to create users.'], 403);
         }
 
+        $tenant = $actor->tenant;
+        if ($tenant && ($userQuotaMsg = \App\Services\SubscriptionService::userQuotaViolation($tenant, 1, $actor))) {
+            return response()->json([
+                'success' => false,
+                'code'    => 'USER_LIMIT_REACHED',
+                'message' => $userQuotaMsg,
+            ], 403);
+        }
+
         $tenantId = $actor->tenant_id;
+
+        if ($request->filled('username')) {
+            $request->merge(['username' => strtolower(trim((string) $request->username))]);
+        }
+        if ($request->filled('email')) {
+            $request->merge(['email' => strtolower(trim((string) $request->email))]);
+        }
 
         $validated = $request->validate([
             'name'       => 'required|string|max:255',
@@ -81,7 +97,25 @@ class UserController extends Controller
             'username.required_without' => 'A username is required when no email address is provided.',
             'email.required_without'    => 'An email address is required when no username is provided.',
             'username.alpha_dash'       => 'Username may only contain letters, numbers, dashes, and underscores.',
+            'email.unique'              => 'This email address is already registered to another user.',
+            'username.unique'           => 'This username is already taken by another user.',
         ]);
+
+        if (!empty($validated['email']) && User::withoutGlobalScopes()->whereRaw('LOWER(email) = ?', [strtolower(trim($validated['email']))])->exists()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'This email address is already registered to another user.',
+                'errors'  => ['email' => ['This email address is already registered to another user.']],
+            ], 422);
+        }
+
+        if (!empty($validated['username']) && User::withoutGlobalScopes()->whereRaw('LOWER(username) = ?', [strtolower(trim($validated['username']))])->exists()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'This username is already taken by another user.',
+                'errors'  => ['username' => ['This username is already taken by another user.']],
+            ], 422);
+        }
 
         // Ensure all assigned roles are visible to this tenant
         $validRoleIds = Role::visibleTo($tenantId)
@@ -142,11 +176,28 @@ class UserController extends Controller
      */
     public function storeWithCustomRole(Request $request): JsonResponse
     {
-        $tenantId     = Auth::user()->tenant_id;
-        $actorIsOwner = Auth::user()->hasRole('owner');
+        $actor        = Auth::user();
+        $tenantId     = $actor->tenant_id;
+        $actorIsOwner = $actor->hasRole('owner');
 
         if (!$actorIsOwner) {
             return response()->json(['success' => false, 'message' => 'Only owners can create users with custom roles.'], 403);
+        }
+
+        $tenant = $actor->tenant;
+        if ($tenant && ($userQuotaMsg = \App\Services\SubscriptionService::userQuotaViolation($tenant, 1, $actor))) {
+            return response()->json([
+                'success' => false,
+                'code'    => 'USER_LIMIT_REACHED',
+                'message' => $userQuotaMsg,
+            ], 403);
+        }
+
+        if ($request->filled('username')) {
+            $request->merge(['username' => strtolower(trim((string) $request->username))]);
+        }
+        if ($request->filled('email')) {
+            $request->merge(['email' => strtolower(trim((string) $request->email))]);
         }
 
         $validated = $request->validate([
@@ -162,7 +213,25 @@ class UserController extends Controller
             'username.required_without' => 'A username is required when no email address is provided.',
             'email.required_without'    => 'An email address is required when no username is provided.',
             'username.alpha_dash'       => 'Username may only contain letters, numbers, dashes, and underscores.',
+            'email.unique'              => 'This email address is already registered to another user.',
+            'username.unique'           => 'This username is already taken by another user.',
         ]);
+
+        if (!empty($validated['email']) && User::withoutGlobalScopes()->whereRaw('LOWER(email) = ?', [strtolower(trim($validated['email']))])->exists()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'This email address is already registered to another user.',
+                'errors'  => ['email' => ['This email address is already registered to another user.']],
+            ], 422);
+        }
+
+        if (!empty($validated['username']) && User::withoutGlobalScopes()->whereRaw('LOWER(username) = ?', [strtolower(trim($validated['username']))])->exists()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'This username is already taken by another user.',
+                'errors'  => ['username' => ['This username is already taken by another user.']],
+            ], 422);
+        }
 
         // Prevent name clash with default or existing tenant roles
         $roleExists = Role::where('name', $validated['role_name'])
@@ -337,6 +406,13 @@ class UserController extends Controller
             }
         }
 
+        if ($request->filled('username')) {
+            $request->merge(['username' => strtolower(trim((string) $request->username))]);
+        }
+        if ($request->filled('email')) {
+            $request->merge(['email' => strtolower(trim((string) $request->email))]);
+        }
+
         $validated = $request->validate([
             'name'      => 'sometimes|required|string|max:255',
             'username'  => 'sometimes|nullable|string|min:3|max:30|alpha_dash|unique:users,username,' . $user->id,
@@ -347,6 +423,8 @@ class UserController extends Controller
             'role_ids.*' => 'exists:roles,id',
         ], [
             'username.alpha_dash' => 'Username may only contain letters, numbers, dashes, and underscores.',
+            'email.unique'        => 'This email address is already registered to another user.',
+            'username.unique'     => 'This username is already taken by another user.',
         ]);
 
         $finalEmail = array_key_exists('email', $validated)
@@ -355,6 +433,22 @@ class UserController extends Controller
         $finalUsername = array_key_exists('username', $validated)
             ? (!empty($validated['username']) ? strtolower(trim($validated['username'])) : null)
             : $user->username;
+
+        if (!empty($finalEmail) && User::withoutGlobalScopes()->where('id', '!=', $user->id)->whereRaw('LOWER(email) = ?', [strtolower($finalEmail)])->exists()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'This email address is already registered to another user.',
+                'errors'  => ['email' => ['This email address is already registered to another user.']],
+            ], 422);
+        }
+
+        if (!empty($finalUsername) && User::withoutGlobalScopes()->where('id', '!=', $user->id)->whereRaw('LOWER(username) = ?', [strtolower($finalUsername)])->exists()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'This username is already taken by another user.',
+                'errors'  => ['username' => ['This username is already taken by another user.']],
+            ], 422);
+        }
 
         if (empty($finalEmail) && empty($finalUsername)) {
             return response()->json([

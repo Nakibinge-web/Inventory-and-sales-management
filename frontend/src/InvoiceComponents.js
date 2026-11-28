@@ -1217,7 +1217,7 @@ export function InvoicesTab({ sales, customers, user, token, toast }) {
             )
           },
         ].map(k => (
-          <div key={k.label} style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 8, padding: '16px 20px' }}>
+          <div key={k.label} style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 0, padding: '16px 20px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
               <div>
                 <p style={{ margin: '0 0 4px', fontSize: 11, fontWeight: 600, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{k.label}</p>
@@ -1243,7 +1243,7 @@ export function InvoicesTab({ sales, customers, user, token, toast }) {
       </div>
 
       {/* Invoices List Table */}
-      <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 8, overflow: 'hidden' }}>
+      <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 0, overflow: 'hidden' }}>
         <div className="table-scroll">
           <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 640 }}>
             <thead>

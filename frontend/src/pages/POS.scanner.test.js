@@ -473,4 +473,108 @@ describe('POS Barcode / QR Code switcher & Hardware Scanners', () => {
     });
     expect(screen.queryByText('Barcoded Olive Oil 1L')).not.toBeInTheDocument();
   });
+
+  test('renders a single multi-sale cart counter in POS hero that transitions from Items in cart to Active / Total Items', async () => {
+    const user = userEvent.setup();
+    render(
+      <POSTab
+        products={SAMPLE_PRODUCTS}
+        categories={[{ id: 10, name: 'Groceries' }]}
+        customers={[]}
+        token="tok"
+        user={{ id: 1, tenant: { name: 'Demo Shop' } }}
+      />
+    );
+
+    expect(screen.getAllByText(/^Items in cart$/i)).toHaveLength(1);
+    const countEl = screen.getByTestId('pos-cart-count');
+    expect(countEl.closest('.pos-hero-cart-summary')).toBeTruthy();
+    expect(countEl).toHaveTextContent('0');
+    expect(countEl.style.color).toBe('rgb(15, 23, 42)');
+
+    // Sales Queue containers (counter pill, + New Sale button, Sale 1 tab & count badge) have flat corners
+    expect(['0', '0px']).toContain(screen.getByText('1 / 200').style.borderRadius);
+    expect(['0', '0px']).toContain(screen.getByRole('button', { name: /\+ New Sale/i }).style.borderRadius);
+    const saleTabLabel = screen.getByText('Sale 1');
+    expect(['0', '0px']).toContain(saleTabLabel.parentElement.style.borderRadius);
+    expect(['0', '0px']).toContain(saleTabLabel.nextElementSibling.style.borderRadius);
+
+    await user.click(screen.getByText('Barcoded Olive Oil 1L'));
+    expect(screen.getByTestId('pos-cart-count')).toHaveTextContent('1');
+
+    await user.click(screen.getByRole('button', { name: /\+ New Sale/i }));
+    await user.click(screen.getByText('QR Roasted Coffee 500g'));
+
+    expect(screen.queryByText(/^Items in cart$/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/Active \/ Total Items \(2 Sales\)/i)).toBeInTheDocument();
+    expect(screen.getByTestId('pos-cart-count')).toHaveTextContent(/1\s*\/\s*2 total/);
+  });
+
+  test('renders flat corners on all POS inputs and switches redesigned flat-corner payment method tiles', async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <POSTab
+        products={SAMPLE_PRODUCTS}
+        categories={[{ id: 10, name: 'Groceries' }]}
+        customers={[{ id: 1, name: 'Alice', phone: '0700000000', status: 'active' }]}
+        token="tok"
+        user={{ id: 1, tenant: { name: 'Demo Shop' } }}
+      />
+    );
+
+    const expectFlat = (el) => {
+      expect(el).toBeTruthy();
+      expect(['0', '0px']).toContain(el.style.borderRadius);
+    };
+
+    // Add item so cart qty and unit price inputs render
+    await user.click(screen.getByText('Barcoded Olive Oil 1L'));
+
+    // Check core POS inputs (scanner, search, discount, tax, cash paid, notes, cart qty & price)
+    expectFlat(screen.getByTestId('pos-scanner-input'));
+    expectFlat(screen.getByTestId('pos-code-scan-btn'));
+    expectFlat(screen.getByPlaceholderText(/Search products by name or SKU/i));
+    expectFlat(screen.getByPlaceholderText(/Add any notes for this sale/i));
+    container
+      .querySelectorAll('input:not([type="radio"]), textarea, select')
+      .forEach((field) => expectFlat(field));
+
+    // Check existing & new customer option rows and inputs stay flat
+    expectFlat(screen.getByLabelText('Walk-in Customer').closest('label'));
+    expectFlat(screen.getByLabelText('Existing Customer').closest('label'));
+    expectFlat(screen.getByLabelText('New Customer').closest('label'));
+
+    await user.click(screen.getByLabelText('Existing Customer'));
+    expectFlat(screen.getByPlaceholderText(/Search by name or phone/i));
+    expectFlat(container.querySelector('select'));
+
+    await user.click(screen.getByLabelText('New Customer'));
+    expectFlat(screen.getByPlaceholderText(/Full name \*/i));
+    expectFlat(screen.getByPlaceholderText(/^Phone$/i));
+    expectFlat(screen.getByPlaceholderText(/^Email$/i));
+
+    // Check redesigned 2x2 flat-corner Payment Method tiles
+    const paymentGroup = screen.getByTestId('pos-payment-method');
+    expect(paymentGroup).toHaveAttribute('role', 'radiogroup');
+    const cashBtn = screen.getByTestId('pos-payment-method-cash');
+    const cardBtn = screen.getByTestId('pos-payment-method-card');
+    const momoBtn = screen.getByTestId('pos-payment-method-mobile_money');
+    const bankBtn = screen.getByTestId('pos-payment-method-bank_transfer');
+
+    [cashBtn, cardBtn, momoBtn, bankBtn].forEach((btn) => expectFlat(btn));
+    expect(cashBtn).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByText(/Payment \(Cash\)/i)).toBeInTheDocument();
+
+    await user.click(momoBtn);
+    expect(momoBtn).toHaveAttribute('aria-checked', 'true');
+    expect(cashBtn).toHaveAttribute('aria-checked', 'false');
+    expect(screen.queryByText(/Payment \(Cash\)/i)).not.toBeInTheDocument();
+    expectFlat(screen.getByPlaceholderText(/Add reference or transaction notes/i));
+    expectFlat(screen.getByRole('button', { name: /Complete Sale/i }));
+
+    await user.click(screen.getByRole('button', { name: /\+ New Sale/i }));
+    await user.click(screen.getByText('QR Roasted Coffee 500g'));
+    expectFlat(screen.getByRole('button', { name: /Complete Current Sale/i }));
+    expectFlat(screen.getByRole('button', { name: /Complete All Sales/i }));
+  });
 });

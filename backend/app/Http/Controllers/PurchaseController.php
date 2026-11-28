@@ -65,6 +65,22 @@ class PurchaseController extends Controller
             }
         }
 
+        $newProductCount = collect($items)
+            ->filter(fn ($item) => empty($item['product_id']) && !empty($item['new_product']))
+            ->count();
+
+        if ($newProductCount > 0) {
+            $actor  = auth()->user();
+            $tenant = $actor?->tenant;
+            if ($tenant && ($quotaMsg = \App\Services\SubscriptionService::productQuotaViolation($tenant, $newProductCount, $actor))) {
+                return response()->json([
+                    'success' => false,
+                    'code'    => 'PRODUCT_LIMIT_REACHED',
+                    'message' => $quotaMsg,
+                ], 403);
+            }
+        }
+
         return DB::transaction(function () use ($items, $supplierId, $tenantId) {
             $newlyCreatedProducts = [];
 

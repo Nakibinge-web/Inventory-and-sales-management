@@ -7,6 +7,12 @@ import developerApi from './developerApi';
 import { can, PERMISSIONS } from './developerPermissions';
 
 const PLAN_PREVIEWS = {
+  Free: {
+    max_users: 'Unlimited',
+    max_products: 500,
+    price: '0.00 UGX (30 Days)',
+    modules: 'All Modules enabled for first 30 days',
+  },
   Trial: {
     max_users: 5,
     max_products: 500,
@@ -14,16 +20,22 @@ const PLAN_PREVIEWS = {
     modules: 'All Modules (Trial period)',
   },
   Starter: {
-    max_users: 3,
-    max_products: 250,
-    price: '50,000 UGX / mo',
-    modules: 'POS, Products, Categories, Suppliers, Customers, Sales, Invoices, Reports (Purchases, Stock Movements & AI disabled)',
+    max_users: 10,
+    max_products: 200,
+    price: '1,000 UGX / mo',
+    modules: 'POS, Products, Categories, Sales, Purchases, Stock Movements & Reports (Customers, Suppliers, Documents & AI disabled)',
   },
   Business: {
     max_users: 10,
-    max_products: 10000,
+    max_products: 1000,
     price: '2,000 UGX / mo',
-    modules: 'Full Inventory, POS, Sales, Purchases & AI Assistant enabled',
+    modules: 'All Starter modules + Customers, Suppliers, Invoices & Quotations (AI Assistant disabled)',
+  },
+  'Business Plus': {
+    max_users: 'Unlimited',
+    max_products: 'Unlimited',
+    price: '3,000 UGX / mo',
+    modules: 'All Business modules + AI Assistant enabled',
   },
   Professional: {
     max_users: 10,
@@ -199,7 +211,7 @@ export default function DeveloperSubscriptions({ user, token, onNotify }) {
       {/* Filter Toolbar */}
       <div style={{
         backgroundColor: '#ffffff',
-        borderRadius: '10px',
+        borderRadius: 0,
         border: '1px solid #e2e8f0',
         padding: '16px',
         display: 'flex',
@@ -267,7 +279,7 @@ export default function DeveloperSubscriptions({ user, token, onNotify }) {
       {/* Table */}
       <div style={{
         backgroundColor: '#ffffff',
-        borderRadius: '12px',
+        borderRadius: 0,
         border: '1px solid #e2e8f0',
         overflow: 'hidden',
         boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
@@ -340,7 +352,7 @@ export default function DeveloperSubscriptions({ user, token, onNotify }) {
                         <Badge variant={statusVariant}>{displayStatus}</Badge>
                       </td>
                       <td style={{ padding: '12px 16px', fontSize: '12.5px', color: '#475569' }}>
-                        <span>{sub.max_users} users</span> • <span>{sub.max_products?.toLocaleString()} products</span>
+                        <span>{sub.max_users ? `${sub.max_users} users` : 'Unlimited users'}</span> • <span>{sub.max_products ? `${sub.max_products.toLocaleString()} products` : 'Unlimited products'}</span>
                       </td>
                       <td style={{ padding: '12px 16px', textTransform: 'capitalize', fontSize: '13px' }}>
                         <div>{sub.billing_cycle || 'monthly'}</div>
@@ -422,7 +434,7 @@ export default function DeveloperSubscriptions({ user, token, onNotify }) {
               </div>
               <div>
                 <span style={{ fontSize: '11px', color: '#64748b', textTransform: 'uppercase', fontWeight: 600 }}>Users Quota</span>
-                <div style={{ fontSize: '16px', fontWeight: 700, color: '#0f172a' }}>{inspectSub.max_users}</div>
+                <div style={{ fontSize: '16px', fontWeight: 700, color: '#0f172a' }}>{inspectSub.max_users ?? 'Unlimited'}</div>
               </div>
               <div>
                 <span style={{ fontSize: '11px', color: '#64748b', textTransform: 'uppercase', fontWeight: 600 }}>Expires</span>

@@ -20,7 +20,12 @@ export default function CheckoutPage() {
     const c = (params.get('cycle') || '').toLowerCase();
 
     return {
-      initialPlan: p === 'business' ? 'business' : 'starter',
+      initialPlan:
+        p === 'business_plus' || p === 'business-plus' || p === 'b+'
+          ? 'business_plus'
+          : p === 'business'
+            ? 'business'
+            : 'starter',
       initialCycle: c === 'annual' ? 'annual' : 'monthly',
     };
   }, []);

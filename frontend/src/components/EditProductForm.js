@@ -599,7 +599,7 @@ const s = {
   },
   imageArea: {
     border: '2px dashed #cbd5e1',
-    borderRadius: 12,
+    borderRadius: 0,
     padding: '20px 16px',
     cursor: 'pointer',
     textAlign: 'center',
@@ -692,7 +692,7 @@ const s = {
     padding: '16px',
     background: '#f0fdf4',
     border: '1.5px solid #bbf7d0',
-    borderRadius: 12,
+    borderRadius: 0,
     display: 'flex',
     flexDirection: 'column',
     gap: 14,

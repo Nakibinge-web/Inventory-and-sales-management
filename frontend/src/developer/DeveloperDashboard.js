@@ -33,7 +33,7 @@ export default function DeveloperDashboard({ user, token, onNavigate, onNotify }
 
   const cardStyle = {
     backgroundColor: '#ffffff',
-    borderRadius: '12px',
+    borderRadius: 0,
     border: '1px solid #e2e8f0',
     padding: '20px',
     boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.05)',

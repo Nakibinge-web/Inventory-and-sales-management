@@ -67,7 +67,7 @@ export default function DeveloperPortal({ user, token, onLogout, onSwitchToApp }
             key={n.id}
             style={{
               padding: '12px 18px',
-              borderRadius: '8px',
+              borderRadius: 0,
               backgroundColor: n.type === 'error' ? '#fef2f2' : (n.type === 'success' ? '#f0fdf4' : '#ffffff'),
               border: `1px solid ${n.type === 'error' ? '#fecaca' : (n.type === 'success' ? '#bbf7d0' : '#e2e8f0')}`,
               color: n.type === 'error' ? '#991b1b' : (n.type === 'success' ? '#166534' : '#0f172a'),
@@ -165,7 +165,7 @@ export default function DeveloperPortal({ user, token, onLogout, onSwitchToApp }
             <div style={{
               width: '34px',
               height: '34px',
-              borderRadius: '50%',
+              borderRadius: 0,
               backgroundColor: '#3730a3',
               color: '#ffffff',
               display: 'flex',

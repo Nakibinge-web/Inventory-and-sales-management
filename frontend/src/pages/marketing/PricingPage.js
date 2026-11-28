@@ -13,9 +13,32 @@ import { CheckIcon, ArrowRightIcon } from '../../components/marketing/Icons';
 
 export const PLANS = [
   {
+    id: 'free',
+    name: 'Free',
+    badge: '30 Days Free Trial',
+    tagline: 'First-time businesses get full access to all features for the first 30 days.',
+    monthlyPrice: 'UGX 0',
+    annualPrice: 'UGX 0',
+    period: '/ first 30 days',
+    featured: false,
+    ctaText: 'Start Free Trial',
+    ctaHref: '/register',
+    features: [
+      'Up to 500 products',
+      'Unlimited users for your business',
+      'Full access to all features for 30 days',
+      'Point of sale (POS) terminal',
+      'Products, Stock & Categories',
+      'Sales History, Purchases & Stock Movements',
+      'Customers, Suppliers & Documents (Invoices & Quotations)',
+      'AI Assistant & Reports enabled',
+    ],
+  },
+  {
     id: 'starter',
     name: 'Starter',
-    tagline: 'For single-store retailers and boutique shops getting organized.',
+    badge: 'Essential Suite',
+    tagline: 'Core inventory and point-of-sale operations for small shops and startups.',
     monthlyPrice: 'UGX 1,000',
     annualPrice: 'UGX 1,000',
     period: '/ month',
@@ -23,37 +46,52 @@ export const PLANS = [
     ctaText: 'Start with Starter',
     ctaHref: '/checkout?plan=starter',
     features: [
-      'Up to 500 catalog items',
-      '1 active POS checkout terminal',
-      '2 staff accounts (Owner & Cashier)',
-      'Automated SKU generation',
-      'Real-time stock deduction on sale',
-      'Low-stock threshold alerts',
-      'Thermal receipt printing',
-      'Standard business support',
+      'Up to 200 products',
+      '10 users (1 owner and 9 other users)',
+      'Point of sale (POS) terminal',
+      'Products and Stock',
+      'Categories',
+      'Sales History',
+      'Purchases & Stock Movements',
+      'Reports',
     ],
   },
   {
     id: 'business',
     name: 'Business',
-    badge: 'Recommended',
-    tagline: 'For growing retail stores, supermarkets, and wholesale businesses.',
+    badge: 'Growing Teams',
+    tagline: 'For growing retail stores managing customers, suppliers, and official documents.',
     monthlyPrice: 'UGX 2,000',
     annualPrice: 'UGX 2,000',
     period: '/ month',
-    featured: true,
+    featured: false,
     ctaText: 'Get Started with Business',
     ctaHref: '/checkout?plan=business',
     features: [
-      'Unlimited catalog items & categories',
-      'Unlimited POS sales transactions',
-      'Up to 10 staff accounts with custom roles',
-      'Granular permissions (sales, inventory, audit)',
-      'Supplier purchase orders & vendor dues',
-      'Proforma and formal tax invoices',
-      'Daily, weekly & monthly financial reports',
-      'Built-in AI business assistant queries',
-      'Priority email and phone support',
+      'Up to 1,000 products',
+      'Up to 10 staff accounts',
+      'All features in Starter',
+      'Customers',
+      'Suppliers',
+      'Documents (Invoices and Quotations)',
+    ],
+  },
+  {
+    id: 'business_plus',
+    name: 'Business Plus (B+)',
+    badge: 'Recommended',
+    tagline: 'Unrestricted products, users, and complete AI-powered store intelligence.',
+    monthlyPrice: 'UGX 3,000',
+    annualPrice: 'UGX 3,000',
+    period: '/ month',
+    featured: true,
+    ctaText: 'Get Business Plus (B+)',
+    ctaHref: '/checkout?plan=business_plus',
+    features: [
+      'Unlimited products',
+      'Unlimited users',
+      'All features in Business',
+      'AI Assistant',
     ],
   },
   {
@@ -168,11 +206,14 @@ export default function PricingPage() {
               </div>
             </div>
 
-            {/* Pricing Cards Grid - Software Specification Format */}
+            {/* Four Core Package Cards Grid - Software Specification Format */}
             <div className="sp-pricing-grid" role="list" aria-label="Subscription Plans">
-              {PLANS.map((plan, index) => {
+              {PLANS.filter((plan) => plan.id !== 'enterprise').map((plan, index) => {
                 const price = billingCycle === 'annual' ? plan.annualPrice : plan.monthlyPrice;
-                const isPayablePlan = plan.id === 'starter' || plan.id === 'business';
+                const isPayablePlan =
+                  plan.id === 'starter' ||
+                  plan.id === 'business' ||
+                  plan.id === 'business_plus';
 
                 return (
                   <div
@@ -184,7 +225,11 @@ export default function PricingPage() {
                   >
                     <div className="sp-doc-header">
                       <div className="sp-doc-tier">
-                        {plan.featured ? 'RECOMMENDED TIER' : 'STANDARD SPECIFICATION'}
+                        {plan.featured
+                          ? 'RECOMMENDED TIER'
+                          : plan.badge
+                            ? plan.badge.toUpperCase()
+                            : 'STANDARD SPECIFICATION'}
                       </div>
                       <h3 className="sp-doc-title">{plan.name}</h3>
                       <p className="sp-doc-desc">{plan.tagline}</p>
@@ -233,6 +278,60 @@ export default function PricingPage() {
                 );
               })}
             </div>
+
+            {/* Enterprise Card Below the Four Package Cards */}
+            {PLANS.filter((plan) => plan.id === 'enterprise').map((plan) => {
+              const price = billingCycle === 'annual' ? plan.annualPrice : plan.monthlyPrice;
+
+              return (
+                <div className="sp-enterprise-below-wrap" key={plan.id} role="list" aria-label="Enterprise Plan">
+                  <div
+                    className="sp-pricing-doc-card sp-enterprise-below-card"
+                    role="listitem"
+                    data-aos="fade-up"
+                    data-aos-delay="180"
+                  >
+                    <div className="sp-enterprise-below-main">
+                      <div className="sp-doc-header" style={{ borderBottom: 'none', paddingBottom: 0, marginBottom: 0 }}>
+                        <div className="sp-doc-tier">ENTERPRISE SPECIFICATION</div>
+                        <h3 className="sp-doc-title">{plan.name}</h3>
+                        <p className="sp-doc-desc">{plan.tagline}</p>
+                      </div>
+
+                      <div className="sp-doc-pricing-box" style={{ marginBottom: 16 }}>
+                        <span className="sp-doc-price">{price}</span>
+                        <span className="sp-doc-period">{plan.period}</span>
+                      </div>
+
+                      <div className="sp-doc-cta-wrap">
+                        <MarketingLink
+                          href={plan.ctaHref}
+                          className="sp-btn sp-btn-secondary"
+                          style={{ width: '100%', maxWidth: 260 }}
+                        >
+                          <span>{plan.ctaText}</span>
+                          <ArrowRightIcon size={14} />
+                        </MarketingLink>
+                      </div>
+                    </div>
+
+                    <div className="sp-enterprise-below-specs">
+                      <div className="sp-doc-specs-label">Includes System Capabilities</div>
+                      <ul className="sp-doc-specs-list sp-enterprise-specs-cols">
+                        {plan.features.map((feat, i) => (
+                          <li key={i} className="sp-doc-spec-item">
+                            <span style={{ color: 'var(--sp-navy-900)', flexShrink: 0, marginTop: 1 }}>
+                              <CheckIcon size={14} />
+                            </span>
+                            <span>{feat}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
 
           </div>
         </section>

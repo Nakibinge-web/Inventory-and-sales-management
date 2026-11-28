@@ -40,9 +40,15 @@ describe('PricingPage layout and interactions', () => {
     expect(monthlyBtn).toHaveAttribute('aria-pressed', 'false');
     expect(annuallyBtn).toHaveAttribute('aria-pressed', 'true');
 
-    // AOS attributes applied across page sections and cards
+    // AOS attributes applied across page sections and cards (4 cards in top grid + Enterprise below)
     const aosElements = container.querySelectorAll('[data-aos]');
     expect(aosElements.length).toBeGreaterThanOrEqual(5);
-    expect(container.querySelectorAll('.sp-pricing-doc-card[data-aos="fade-up"]')).toHaveLength(3);
+    expect(container.querySelectorAll('.sp-pricing-doc-card[data-aos="fade-up"]')).toHaveLength(5);
+
+    const topGrid = container.querySelector('.sp-pricing-grid');
+    const belowWrap = container.querySelector('.sp-enterprise-below-wrap');
+    expect(topGrid.querySelectorAll('.sp-pricing-doc-card')).toHaveLength(4);
+    expect(belowWrap.querySelectorAll('.sp-pricing-doc-card')).toHaveLength(1);
+    expect(topGrid.compareDocumentPosition(belowWrap) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });

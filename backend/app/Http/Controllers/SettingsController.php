@@ -259,7 +259,12 @@ class SettingsController extends Controller
 
         $modules = $request->input('enabled_modules', []);
         $current = $tenant->enabled_modules ?? Tenant::DEFAULT_MODULES;
-        $merged = array_merge($current, $modules);
+        $merged  = array_merge($current, $modules);
+        $actor   = $request->user();
+
+        if (!$actor || !$actor->hasRole('developer')) {
+            $merged = \App\Services\SubscriptionService::clampModulesToPlan($tenant->subscription_plan, $merged);
+        }
 
         $tenant->update(['enabled_modules' => $merged]);
         $tenant->refresh();

@@ -253,7 +253,10 @@ export default function AuthPage({ initialMode, onAuthSuccess, onLogout }) {
           setExpiredSubscription(null);
         }
         setRenewalSuccess(null);
-        setError(data?.message || `Error ${res.status}`);
+        const firstFieldError = data?.errors
+          ? Object.values(data.errors).flat().find(Boolean)
+          : null;
+        setError(firstFieldError || data?.message || `Error ${res.status}`);
       } else if (data.success && data.user && data.token) {
         setExpiredSubscription(null);
         setRenewalPrefill(null);
@@ -809,9 +812,11 @@ export default function AuthPage({ initialMode, onAuthSuccess, onLogout }) {
               isOpen={renewalCheckoutOpen}
               isModal={true}
               initialPlanId={
-                (expiredSubscription || renewalPrefill)?.tenant?.subscription_plan === 'business'
-                  ? 'business'
-                  : 'starter'
+                (expiredSubscription || renewalPrefill)?.tenant?.subscription_plan === 'business_plus'
+                  ? 'business_plus'
+                  : (expiredSubscription || renewalPrefill)?.tenant?.subscription_plan === 'business'
+                    ? 'business'
+                    : 'starter'
               }
               prefillCustomer={{
                 name: (expiredSubscription || renewalPrefill)?.tenant?.name || '',

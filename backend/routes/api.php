@@ -153,7 +153,7 @@ Route::middleware(['auth:sanctum', 'tenant'])->group(function () {
     });
 
     // Suppliers
-    Route::prefix('suppliers')->group(function () {
+    Route::prefix('suppliers')->middleware('module:suppliers')->group(function () {
         Route::get('/', [SupplierController::class, 'index']);
         Route::post('/', [SupplierController::class, 'store']);
         Route::get('/{supplier}', [SupplierController::class, 'show']);
@@ -162,7 +162,7 @@ Route::middleware(['auth:sanctum', 'tenant'])->group(function () {
     });
 
     // Customers
-    Route::prefix('customers')->group(function () {
+    Route::prefix('customers')->middleware('module:customers')->group(function () {
         Route::get('/', [CustomerController::class, 'index']);
         Route::post('/', [CustomerController::class, 'store']);
         Route::get('/{customer}', [CustomerController::class, 'show']);
@@ -204,7 +204,7 @@ Route::middleware(['auth:sanctum', 'tenant'])->group(function () {
     });
 
     // Purchases
-    Route::prefix('purchases')->group(function () {
+    Route::prefix('purchases')->middleware('module:purchases')->group(function () {
         Route::get('/', [PurchaseController::class, 'index']);
         Route::post('/', [PurchaseController::class, 'store']);
         Route::get('/monthly-report', [PurchaseController::class, 'getMonthlyReport']);
@@ -215,7 +215,7 @@ Route::middleware(['auth:sanctum', 'tenant'])->group(function () {
     });
 
     // Invoices (custom / proforma invoices stored in DB)
-    Route::prefix('invoices')->group(function () {
+    Route::prefix('invoices')->middleware('module:invoices')->group(function () {
         Route::get('/',             [InvoiceController::class, 'index']);
         Route::post('/',            [InvoiceController::class, 'store']);
         Route::get('/{invoice}',    [InvoiceController::class, 'show']);
@@ -224,7 +224,7 @@ Route::middleware(['auth:sanctum', 'tenant'])->group(function () {
     });
 
     // Quotations (price estimates / quotes stored in DB)
-    Route::prefix('quotations')->group(function () {
+    Route::prefix('quotations')->middleware('module:quotations,invoices')->group(function () {
         Route::get('/',                     [QuotationController::class, 'index']);
         Route::post('/',                    [QuotationController::class, 'store']);
         Route::get('/{quotation}',          [QuotationController::class, 'show']);
@@ -235,12 +235,16 @@ Route::middleware(['auth:sanctum', 'tenant'])->group(function () {
     });
 
     // AI Assistant
-    Route::get('/ai/status',    [\App\Http\Controllers\AiController::class, 'status']);
-    Route::put('/ai/provider',  [\App\Http\Controllers\AiController::class, 'updateProvider']);
-    Route::post('/ai/chat',     [\App\Http\Controllers\AiController::class, 'chat']);
+    Route::middleware('module:ai')->group(function () {
+        Route::get('/ai/status',    [\App\Http\Controllers\AiController::class, 'status']);
+        Route::put('/ai/provider',  [\App\Http\Controllers\AiController::class, 'updateProvider']);
+        Route::get('/ai/chats',     [\App\Http\Controllers\AiController::class, 'history']);
+        Route::delete('/ai/chats',  [\App\Http\Controllers\AiController::class, 'clearHistory']);
+        Route::post('/ai/chat',     [\App\Http\Controllers\AiController::class, 'chat']);
+    });
 
     // Stock Movements
-    Route::prefix('stock-movements')->group(function () {
+    Route::prefix('stock-movements')->middleware('module:stock-movements')->group(function () {
         Route::get('/', [StockMovementController::class, 'index']);
         Route::post('/', [StockMovementController::class, 'store']);
         Route::get('/product/{productId}', [StockMovementController::class, 'getByProduct']);
@@ -250,16 +254,18 @@ Route::middleware(['auth:sanctum', 'tenant'])->group(function () {
     });
 
     // Report Preferences & Automation
-    Route::post('report-preferences/check-due', [\App\Http\Controllers\ReportPreferenceController::class, 'checkDue']);
-    Route::post('report-preferences/{id}/run-now', [\App\Http\Controllers\ReportPreferenceController::class, 'runNow']);
-    Route::post('report-preferences/{id}/execute-due', [\App\Http\Controllers\ReportPreferenceController::class, 'executeDue']);
-    Route::apiResource('report-preferences', \App\Http\Controllers\ReportPreferenceController::class);
+    Route::middleware('module:reports')->group(function () {
+        Route::post('report-preferences/check-due', [\App\Http\Controllers\ReportPreferenceController::class, 'checkDue']);
+        Route::post('report-preferences/{id}/run-now', [\App\Http\Controllers\ReportPreferenceController::class, 'runNow']);
+        Route::post('report-preferences/{id}/execute-due', [\App\Http\Controllers\ReportPreferenceController::class, 'executeDue']);
+        Route::apiResource('report-preferences', \App\Http\Controllers\ReportPreferenceController::class);
 
-    // Saved / Generated Reports Archive
-    Route::prefix('generated-reports')->group(function () {
-        Route::get('/',     [\App\Http\Controllers\GeneratedReportController::class, 'index']);
-        Route::get('/{id}', [\App\Http\Controllers\GeneratedReportController::class, 'show']);
-        Route::delete('/{id}', [\App\Http\Controllers\GeneratedReportController::class, 'destroy']);
+        // Saved / Generated Reports Archive
+        Route::prefix('generated-reports')->group(function () {
+            Route::get('/',     [\App\Http\Controllers\GeneratedReportController::class, 'index']);
+            Route::get('/{id}', [\App\Http\Controllers\GeneratedReportController::class, 'show']);
+            Route::delete('/{id}', [\App\Http\Controllers\GeneratedReportController::class, 'destroy']);
+        });
     });
 
     // Report Exports

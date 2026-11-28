@@ -50,6 +50,32 @@ function SalesTab({ sales, loading, onNewSale, token, user, canCreate = true, ca
   const [customWeekSales, setCustomWeekSales] = useState(null);
   const [customWeekRange, setCustomWeekRange] = useState(null);
 
+  const dateInputStyle = {
+    flex: 1,
+    minWidth: 0,
+    padding: '9px 12px',
+    border: '1.5px solid #e2e8f0',
+    borderRadius: 0,
+    fontSize: 13,
+    fontFamily: 'inherit',
+    outline: 'none',
+    background: '#fff',
+    color: '#0f172a',
+    cursor: 'pointer',
+    boxSizing: 'border-box',
+  };
+
+  const quickSelectBtnStyle = {
+    padding: '4px 10px',
+    borderRadius: 0,
+    border: '1px solid #e2e8f0',
+    background: '#f8fafc',
+    color: '#475569',
+    fontSize: 12,
+    fontWeight: 500,
+    cursor: 'pointer',
+  };
+
   const filteredSales = localSales.filter(sale => {
     if (dateFilter === 'all') return true;
 
@@ -177,11 +203,14 @@ function SalesTab({ sales, loading, onNewSale, token, user, canCreate = true, ca
       key: 'payment_method',
       title: 'Payment Method',
       render: (value) => (
-        <span style={{
-          padding: '3px 10px', borderRadius: 20, fontSize: 12, fontWeight: 600,
-          background: '#f0fdf4', color: '#16a34a', border: '1px solid #bbf7d0',
-          textTransform: 'capitalize'
-        }}>
+        <span
+          data-testid="sales-table-payment-method"
+          style={{
+            padding: '3px 10px', borderRadius: 0, fontSize: 12, fontWeight: 600,
+            background: '#f0fdf4', color: '#16a34a', border: '1px solid #bbf7d0',
+            textTransform: 'capitalize'
+          }}
+        >
           {value?.replace(/_/g, ' ') || '—'}
         </span>
       )
@@ -212,12 +241,12 @@ function SalesTab({ sales, loading, onNewSale, token, user, canCreate = true, ca
       key: 'actions',
       title: 'Actions',
       render: (_, row) => (
-        <div style={{ display: 'flex', gap: 6 }}>
+        <div className="sales-table-actions" style={{ display: 'flex', gap: 6, flexWrap: 'nowrap', alignItems: 'center' }}>
           <button
             title="View sale details"
             onClick={() => setViewingSale(row)}
             style={{
-              padding: '5px 10px', borderRadius: 8, border: '1.5px solid #e2e8f0',
+              padding: '5px 10px', borderRadius: 0, border: '1.5px solid #e2e8f0',
               background: '#f8fafc', color: '#0369a1', cursor: 'pointer',
               fontSize: 15, fontWeight: 600, lineHeight: 1,
               transition: 'background 0.15s',
@@ -231,10 +260,10 @@ function SalesTab({ sales, loading, onNewSale, token, user, canCreate = true, ca
             title="Generate & View Invoice"
             onClick={() => setViewingInvoice(row)}
             style={{
-              padding: '5px 10px', borderRadius: 8, border: '1.5px solid #fbcfe8',
+              padding: '5px 10px', borderRadius: 0, border: '1.5px solid #fbcfe8',
               background: '#fff1f2', color: '#881337', cursor: 'pointer',
               fontSize: 12, fontWeight: 700, lineHeight: 1,
-              display: 'flex', alignItems: 'center', gap: 4,
+              display: 'flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap',
               transition: 'background 0.15s',
             }}
             onMouseEnter={e => e.currentTarget.style.background = '#ffe4e6'}
@@ -247,7 +276,7 @@ function SalesTab({ sales, loading, onNewSale, token, user, canCreate = true, ca
               title="Edit sale"
               onClick={() => openEdit(row)}
               style={{
-                padding: '5px 10px', borderRadius: 8, border: '1.5px solid #e2e8f0',
+                padding: '5px 10px', borderRadius: 0, border: '1.5px solid #e2e8f0',
                 background: '#f8fafc', color: '#b45309', cursor: 'pointer',
                 fontSize: 15, fontWeight: 600, lineHeight: 1,
                 transition: 'background 0.15s',
@@ -263,7 +292,7 @@ function SalesTab({ sales, loading, onNewSale, token, user, canCreate = true, ca
               title="Delete sale"
               onClick={() => { setDeleteError(null); setDeletingSale(row); }}
               style={{
-                padding: '5px 10px', borderRadius: 8, border: '1.5px solid #fecaca',
+                padding: '5px 10px', borderRadius: 0, border: '1.5px solid #fecaca',
                 background: '#fff5f5', color: '#dc2626', cursor: 'pointer',
                 fontSize: 15, fontWeight: 600, lineHeight: 1,
                 transition: 'background 0.15s',
@@ -291,7 +320,7 @@ function SalesTab({ sales, loading, onNewSale, token, user, canCreate = true, ca
       {/* ── Page header ── */}
       <div className="section-hero" style={{
         background: 'linear-gradient(135deg, #0f172a 0%, #1e3a5f 100%)',
-        borderRadius: 16, padding: '28px 32px', marginBottom: 24,
+        borderRadius: 0, padding: '28px 32px', marginBottom: 24,
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         boxShadow: '0 4px 24px rgba(15,23,42,0.14)',
       }}>
@@ -301,8 +330,10 @@ function SalesTab({ sales, loading, onNewSale, token, user, canCreate = true, ca
           <p style={{ margin: 0, fontSize: 13, color: '#94a3b8' }}>Track all your sales transactions and revenue</p>
         </div>
         {canCreate && (
-          <button onClick={onNewSale}
-            style={{ padding: '10px 22px', borderRadius: 9, border: 'none', background: '#16a34a', color: '#fff', cursor: 'pointer', fontSize: 13, fontWeight: 700, letterSpacing: '0.01em', display: 'flex', alignItems: 'center', gap: 7 }}
+          <button
+            className="sales-new-sale-btn"
+            onClick={onNewSale}
+            style={{ padding: '10px 22px', borderRadius: 0, border: 'none', background: '#16a34a', color: '#fff', cursor: 'pointer', fontSize: 13, fontWeight: 700, letterSpacing: '0.01em', display: 'flex', alignItems: 'center', gap: 7 }}
             onMouseEnter={e => e.currentTarget.style.background = '#15803d'}
             onMouseLeave={e => e.currentTarget.style.background = '#16a34a'}>
             <span style={{ fontSize: 16, lineHeight: 1 }}>+</span> New Sale
@@ -318,7 +349,7 @@ function SalesTab({ sales, loading, onNewSale, token, user, canCreate = true, ca
             { label: 'Total Revenue', value: `UGX ${totalRevenue.toLocaleString()}`, icon: '💰', color: '#16a34a', bg: '#f0fdf4' },
             { label: 'Average Sale', value: `UGX ${totalTx ? Math.round(totalRevenue / totalTx).toLocaleString() : 0}`, icon: '📊', color: '#0891b2', bg: '#ecfeff' },
           ].map(s => (
-            <div key={s.label} style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, padding: '18px 22px', boxShadow: '0 1px 3px rgba(0,0,0,0.05)', display: 'flex', alignItems: 'center', gap: 14 }}>
+            <div key={s.label} style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 0, padding: '18px 22px', boxShadow: '0 1px 3px rgba(0,0,0,0.05)', display: 'flex', alignItems: 'center', gap: 14 }}>
               <div style={{ width: 44, height: 44, borderRadius: 11, background: s.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, flexShrink: 0 }}>{s.icon}</div>
               <div>
                 <p style={{ margin: '0 0 4px', fontSize: 11, fontWeight: 600, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.06em' }}>{s.label}</p>
@@ -332,7 +363,11 @@ function SalesTab({ sales, loading, onNewSale, token, user, canCreate = true, ca
       <div style={styles.contentCard}>
 
         {/* ── Filter bar ── */}
-        <div style={{ display: 'flex', gap: 6, marginBottom: 20, padding: '4px', background: '#f1f5f9', borderRadius: 12, width: 'fit-content' }}>
+        <div
+          data-testid="sales-table-filter-bar"
+          className="sales-table-filter-bar"
+          style={{ display: 'flex', gap: 6, marginBottom: 20, padding: '4px', background: '#f1f5f9', borderRadius: 0, width: 'fit-content', maxWidth: '100%', boxSizing: 'border-box' }}
+        >
           {[
             { key: 'all', label: 'All Sales', icon: '⊞' },
             { key: 'today', label: 'Today', icon: '◎' },
@@ -344,7 +379,7 @@ function SalesTab({ sales, loading, onNewSale, token, user, canCreate = true, ca
               onClick={() => setDateFilter(f.key)}
               style={{
                 display: 'flex', alignItems: 'center', gap: 6,
-                padding: '7px 16px', borderRadius: 9, border: 'none',
+                padding: '7px 16px', borderRadius: 0, border: 'none',
                 fontSize: 13, fontWeight: 600, cursor: 'pointer',
                 background: dateFilter === f.key ? '#fff' : 'transparent',
                 color: dateFilter === f.key ? '#4f46e5' : '#64748b',
@@ -400,7 +435,7 @@ function SalesTab({ sales, loading, onNewSale, token, user, canCreate = true, ca
               {/* Summary banner */}
               <div style={{
                 background: 'linear-gradient(135deg, #1d4ed8 0%, #3b82f6 100%)',
-                borderRadius: 14, padding: '20px 24px', marginBottom: 14,
+                borderRadius: 0, padding: '20px 24px', marginBottom: 14,
                 display: 'flex', justifyContent: 'space-between', alignItems: 'center',
                 boxShadow: '0 2px 12px rgba(59,130,246,0.25)',
               }}>
@@ -416,7 +451,7 @@ function SalesTab({ sales, loading, onNewSale, token, user, canCreate = true, ca
                   </div>
                 </div>
                 <div style={{
-                  background: 'rgba(255,255,255,0.15)', borderRadius: 12, padding: '10px 18px', textAlign: 'center',
+                  background: 'rgba(255,255,255,0.15)', borderRadius: 0, padding: '10px 18px', textAlign: 'center',
                 }}>
                   <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.65)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 4 }}>Daily avg</div>
                   <div style={{ fontSize: 18, fontWeight: 800, color: '#fff' }}>UGX {weekCount ? Math.round(weekTotal / 7).toLocaleString() : 0}</div>
@@ -432,7 +467,7 @@ function SalesTab({ sales, loading, onNewSale, token, user, canCreate = true, ca
                     <div key={day.getTime()} style={{
                       background: isToday ? '#eff6ff' : '#fff',
                       border: `1.5px solid ${isToday ? '#3b82f6' : '#e2e8f0'}`,
-                      borderRadius: 12, padding: '12px 10px',
+                      borderRadius: 0, padding: '12px 10px',
                       display: 'flex', flexDirection: 'column', gap: 6,
                     }}>
                       <div style={{ fontSize: 10, fontWeight: 700, color: isToday ? '#3b82f6' : '#94a3b8', letterSpacing: '0.07em', textTransform: 'uppercase' }}>
@@ -509,7 +544,7 @@ function SalesTab({ sales, loading, onNewSale, token, user, canCreate = true, ca
               {/* Summary banner */}
               <div style={{
                 background: 'linear-gradient(135deg, #6d28d9 0%, #9333ea 100%)',
-                borderRadius: 14, padding: '20px 24px', marginBottom: 14,
+                borderRadius: 0, padding: '20px 24px', marginBottom: 14,
                 display: 'flex', justifyContent: 'space-between', alignItems: 'center',
                 boxShadow: '0 2px 12px rgba(109,40,217,0.25)',
               }}>
@@ -524,7 +559,7 @@ function SalesTab({ sales, loading, onNewSale, token, user, canCreate = true, ca
                     {monthCount} transaction{monthCount !== 1 ? 's' : ''}
                   </div>
                 </div>
-                <div style={{ background: 'rgba(255,255,255,0.15)', borderRadius: 12, padding: '10px 18px', textAlign: 'center' }}>
+                <div style={{ background: 'rgba(255,255,255,0.15)', borderRadius: 0, padding: '10px 18px', textAlign: 'center' }}>
                   <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.65)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 4 }}>Weekly avg</div>
                   <div style={{ fontSize: 18, fontWeight: 800, color: '#fff' }}>UGX {weeks.length ? Math.round(monthTotal / weeks.length).toLocaleString() : 0}</div>
                 </div>
@@ -539,7 +574,7 @@ function SalesTab({ sales, loading, onNewSale, token, user, canCreate = true, ca
                     <div key={label} style={{
                       background: isCurrent ? '#faf5ff' : '#fff',
                       border: `1.5px solid ${isCurrent ? '#9333ea' : '#e2e8f0'}`,
-                      borderRadius: 12, padding: '16px 14px',
+                      borderRadius: 0, padding: '16px 14px',
                     }}>
                       <div style={{ fontSize: 10, fontWeight: 700, color: isCurrent ? '#9333ea' : '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 2 }}>
                         {label}
@@ -580,23 +615,24 @@ function SalesTab({ sales, loading, onNewSale, token, user, canCreate = true, ca
       </div>
 
       {/* ── Sales Query Filters Grid (Day & Week side-by-side) ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: 16, marginTop: 24, alignItems: 'stretch' }}>
+      <div className="sales-query-filters-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: 16, marginTop: 24, alignItems: 'stretch' }}>
         
         {/* Card 1: Sales by Specific Day */}
-        <div style={{ 
+        <div className="sales-query-card" style={{ 
           background: '#fff', 
           border: customDaySales !== null ? '1.5px solid #6366f1' : '1px solid #e2e8f0', 
-          borderRadius: 14, 
+          borderRadius: 0,
           padding: 20,
           boxShadow: customDaySales !== null ? '0 4px 14px -2px rgba(99, 102, 241, 0.12)' : '0 1px 3px rgba(0,0,0,0.03)',
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between',
           gap: 16,
+          minWidth: 0,
           transition: 'all 0.2s ease'
         }}>
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 14 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                 <div style={{ width: 40, height: 40, borderRadius: 10, background: '#eff6ff', color: '#2563eb', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, flexShrink: 0 }}>
                   🔍
@@ -618,23 +654,12 @@ function SalesTab({ sales, loading, onNewSale, token, user, canCreate = true, ca
               <label style={{ fontSize: 11, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
                 Select Date
               </label>
-              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <div className="sales-date-filter-row" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                 <input
                   type="date"
                   value={customDate}
                   onChange={e => { setCustomDate(e.target.value); setCustomDaySales(null); }}
-                  style={{ 
-                    flex: 1, 
-                    padding: '9px 12px', 
-                    border: '1.5px solid #e2e8f0', 
-                    borderRadius: 9, 
-                    fontSize: 13, 
-                    fontFamily: 'inherit', 
-                    outline: 'none', 
-                    background: '#fff', 
-                    color: '#0f172a', 
-                    cursor: 'pointer' 
-                  }}
+                  style={dateInputStyle}
                 />
                 <button
                   onClick={() => {
@@ -652,7 +677,7 @@ function SalesTab({ sales, loading, onNewSale, token, user, canCreate = true, ca
                   }}
                   style={{ 
                     padding: '9px 18px', 
-                    borderRadius: 9, 
+                    borderRadius: 0, 
                     border: 'none', 
                     background: customDate ? '#4f46e5' : '#f1f5f9', 
                     color: customDate ? '#fff' : '#94a3b8', 
@@ -669,7 +694,7 @@ function SalesTab({ sales, loading, onNewSale, token, user, canCreate = true, ca
                 {customDaySales !== null && (
                   <button
                     onClick={() => { setCustomDaySales(null); setCustomDate(''); }}
-                    style={{ padding: '9px 13px', borderRadius: 9, border: '1.5px solid #e2e8f0', background: '#fff', color: '#64748b', fontSize: 13, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap' }}
+                    style={{ padding: '9px 13px', borderRadius: 0, border: '1.5px solid #e2e8f0', background: '#fff', color: '#64748b', fontSize: 13, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap' }}
                   >
                     Clear
                   </button>
@@ -679,7 +704,7 @@ function SalesTab({ sales, loading, onNewSale, token, user, canCreate = true, ca
           </div>
 
           {/* Quick presets for Day */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, paddingTop: 12, borderTop: '1px solid #f1f5f9' }}>
+          <div className="sales-quick-select" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, paddingTop: 12, borderTop: '1px solid #f1f5f9' }}>
             <span style={{ fontSize: 11, fontWeight: 600, color: '#94a3b8' }}>Quick Select:</span>
             <button
               type="button"
@@ -697,7 +722,7 @@ function SalesTab({ sales, loading, onNewSale, token, user, canCreate = true, ca
                 setCustomWeekRange(null);
                 setCustomDaySales(results);
               }}
-              style={{ padding: '4px 10px', borderRadius: 6, border: '1px solid #e2e8f0', background: '#f8fafc', color: '#475569', fontSize: 12, fontWeight: 500, cursor: 'pointer' }}
+              style={quickSelectBtnStyle}
             >
               Today
             </button>
@@ -719,7 +744,7 @@ function SalesTab({ sales, loading, onNewSale, token, user, canCreate = true, ca
                 setCustomWeekRange(null);
                 setCustomDaySales(results);
               }}
-              style={{ padding: '4px 10px', borderRadius: 6, border: '1px solid #e2e8f0', background: '#f8fafc', color: '#475569', fontSize: 12, fontWeight: 500, cursor: 'pointer' }}
+              style={quickSelectBtnStyle}
             >
               Yesterday
             </button>
@@ -727,20 +752,21 @@ function SalesTab({ sales, loading, onNewSale, token, user, canCreate = true, ca
         </div>
 
         {/* Card 2: Sales by Specific Week */}
-        <div style={{ 
+        <div className="sales-query-card" style={{ 
           background: '#fff', 
           border: customWeekSales !== null ? '1.5px solid #3b82f6' : '1px solid #e2e8f0', 
-          borderRadius: 14, 
+          borderRadius: 0, 
           padding: 20,
           boxShadow: customWeekSales !== null ? '0 4px 14px -2px rgba(59, 130, 246, 0.12)' : '0 1px 3px rgba(0,0,0,0.03)',
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between',
           gap: 16,
+          minWidth: 0,
           transition: 'all 0.2s ease'
         }}>
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 14 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                 <div style={{ width: 40, height: 40, borderRadius: 10, background: '#eff6ff', color: '#2563eb', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, flexShrink: 0 }}>
                   📅
@@ -762,23 +788,12 @@ function SalesTab({ sales, loading, onNewSale, token, user, canCreate = true, ca
               <label style={{ fontSize: 11, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
                 Any Date In The Week
               </label>
-              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <div className="sales-date-filter-row" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                 <input
                   type="date"
                   value={customWeekDate}
                   onChange={e => { setCustomWeekDate(e.target.value); setCustomWeekSales(null); setCustomWeekRange(null); }}
-                  style={{ 
-                    flex: 1, 
-                    padding: '9px 12px', 
-                    border: '1.5px solid #e2e8f0', 
-                    borderRadius: 9, 
-                    fontSize: 13, 
-                    fontFamily: 'inherit', 
-                    outline: 'none', 
-                    background: '#fff', 
-                    color: '#0f172a', 
-                    cursor: 'pointer' 
-                  }}
+                  style={dateInputStyle}
                 />
                 <button
                   onClick={() => {
@@ -802,7 +817,7 @@ function SalesTab({ sales, loading, onNewSale, token, user, canCreate = true, ca
                   }}
                   style={{ 
                     padding: '9px 18px', 
-                    borderRadius: 9, 
+                    borderRadius: 0, 
                     border: 'none', 
                     background: customWeekDate ? '#4f46e5' : '#f1f5f9', 
                     color: customWeekDate ? '#fff' : '#94a3b8', 
@@ -819,7 +834,7 @@ function SalesTab({ sales, loading, onNewSale, token, user, canCreate = true, ca
                 {customWeekSales !== null && (
                   <button
                     onClick={() => { setCustomWeekSales(null); setCustomWeekDate(''); setCustomWeekRange(null); }}
-                    style={{ padding: '9px 13px', borderRadius: 9, border: '1.5px solid #e2e8f0', background: '#fff', color: '#64748b', fontSize: 13, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap' }}
+                    style={{ padding: '9px 13px', borderRadius: 0, border: '1.5px solid #e2e8f0', background: '#fff', color: '#64748b', fontSize: 13, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap' }}
                   >
                     Clear
                   </button>
@@ -829,7 +844,7 @@ function SalesTab({ sales, loading, onNewSale, token, user, canCreate = true, ca
           </div>
 
           {/* Quick presets for Week */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, paddingTop: 12, borderTop: '1px solid #f1f5f9' }}>
+          <div className="sales-quick-select" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, paddingTop: 12, borderTop: '1px solid #f1f5f9' }}>
             <span style={{ fontSize: 11, fontWeight: 600, color: '#94a3b8' }}>Quick Select:</span>
             <button
               type="button"
@@ -853,7 +868,7 @@ function SalesTab({ sales, loading, onNewSale, token, user, canCreate = true, ca
                 setCustomWeekSales(results);
                 setCustomWeekRange({ monday, sunday });
               }}
-              style={{ padding: '4px 10px', borderRadius: 6, border: '1px solid #e2e8f0', background: '#f8fafc', color: '#475569', fontSize: 12, fontWeight: 500, cursor: 'pointer' }}
+              style={quickSelectBtnStyle}
             >
               This Week
             </button>
@@ -881,7 +896,7 @@ function SalesTab({ sales, loading, onNewSale, token, user, canCreate = true, ca
                 setCustomWeekSales(results);
                 setCustomWeekRange({ monday, sunday });
               }}
-              style={{ padding: '4px 10px', borderRadius: 6, border: '1px solid #e2e8f0', background: '#f8fafc', color: '#475569', fontSize: 12, fontWeight: 500, cursor: 'pointer' }}
+              style={quickSelectBtnStyle}
             >
               Last Week
             </button>
@@ -892,9 +907,9 @@ function SalesTab({ sales, loading, onNewSale, token, user, canCreate = true, ca
 
       {/* ── Day Sales Results View ── */}
       {customDaySales !== null && (
-        <div style={{ ...styles.contentCard, marginTop: 20, border: '1.5px solid #6366f1', borderRadius: 14 }}>
+        <div style={{ ...styles.contentCard, marginTop: 20, border: '1.5px solid #6366f1', borderRadius: 0 }}>
           {/* Header */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18, paddingBottom: 14, borderBottom: '1px solid #f1f5f9' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 18, paddingBottom: 14, borderBottom: '1px solid #f1f5f9' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <div style={{ width: 32, height: 32, borderRadius: 8, background: '#e0e7ff', color: '#4338ca', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15 }}>🔍</div>
               <div>
@@ -912,7 +927,7 @@ function SalesTab({ sales, loading, onNewSale, token, user, canCreate = true, ca
             </button>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr 1fr', gap: 0, background: '#fff', border: '1.5px solid #e2e8f0', borderRadius: 12, overflow: 'hidden', marginBottom: 16 }}>
+          <div className="day-summary-grid" style={{ display: 'grid', gridTemplateColumns: 'auto 1fr 1fr', gap: 0, background: '#fff', border: '1.5px solid #e2e8f0', borderRadius: 0, overflow: 'hidden', marginBottom: 16 }}>
             <div style={{ padding: '16px 22px', background: '#4f46e5', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
               <div style={{ fontSize: 10, fontWeight: 700, color: 'rgba(255,255,255,0.65)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 3 }}>Date</div>
               <div style={{ fontSize: 13, fontWeight: 700, color: '#fff', maxWidth: 200 }}>
@@ -962,9 +977,9 @@ function SalesTab({ sales, loading, onNewSale, token, user, canCreate = true, ca
         const maxDayTotal = Math.max(...dayBreakdown.map(d => d.total), 1);
 
         return (
-          <div style={{ ...styles.contentCard, marginTop: 20, border: '1.5px solid #3b82f6', borderRadius: 14 }}>
+          <div style={{ ...styles.contentCard, marginTop: 20, border: '1.5px solid #3b82f6', borderRadius: 0 }}>
             {/* Header */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18, paddingBottom: 14, borderBottom: '1px solid #f1f5f9' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 18, paddingBottom: 14, borderBottom: '1px solid #f1f5f9' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 <div style={{ width: 32, height: 32, borderRadius: 8, background: '#dbeafe', color: '#1d4ed8', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15 }}>📅</div>
                 <div>
@@ -982,7 +997,7 @@ function SalesTab({ sales, loading, onNewSale, token, user, canCreate = true, ca
               </button>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr 1fr', gap: 0, background: '#fff', border: '1.5px solid #e2e8f0', borderRadius: 12, overflow: 'hidden', marginBottom: 16 }}>
+            <div className="day-summary-grid" style={{ display: 'grid', gridTemplateColumns: 'auto 1fr 1fr', gap: 0, background: '#fff', border: '1.5px solid #e2e8f0', borderRadius: 0, overflow: 'hidden', marginBottom: 16 }}>
               <div style={{ padding: '16px 22px', background: 'linear-gradient(135deg, #1d4ed8, #3b82f6)', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
                 <div style={{ fontSize: 10, fontWeight: 700, color: 'rgba(255,255,255,0.65)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 3 }}>Week</div>
                 <div style={{ fontSize: 13, fontWeight: 700, color: '#fff' }}>{fmt(monday)}</div>
@@ -1002,7 +1017,7 @@ function SalesTab({ sales, loading, onNewSale, token, user, canCreate = true, ca
               {dayBreakdown.map(({ day, name, count, total }) => {
                 const barPct = Math.round((total / maxDayTotal) * 100);
                 return (
-                  <div key={name} style={{ background: '#fff', border: '1.5px solid #e2e8f0', borderRadius: 12, padding: '12px 10px', display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <div key={name} style={{ background: '#fff', border: '1.5px solid #e2e8f0', borderRadius: 0, padding: '12px 10px', display: 'flex', flexDirection: 'column', gap: 6 }}>
                     <div style={{ fontSize: 10, fontWeight: 700, color: '#94a3b8', letterSpacing: '0.07em', textTransform: 'uppercase' }}>{name}</div>
                     <div style={{ fontSize: 11, color: '#64748b' }}>{day.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}</div>
                     <div style={{ height: 4, background: '#f1f5f9', borderRadius: 2, overflow: 'hidden' }}>

@@ -282,7 +282,7 @@ function CategoriesTab({ categories, products, loading, token, canCreate = true,
       {/* Hero header */}
       <div className="section-hero" style={{
         background: 'linear-gradient(135deg, #0f172a 0%, #1e3a5f 100%)',
-        borderRadius: 16, padding: '28px 32px', marginBottom: 28,
+        borderRadius: 0, padding: '28px 32px', marginBottom: 28,
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         boxShadow: '0 4px 24px rgba(15,23,42,0.14)',
       }}>
@@ -439,7 +439,7 @@ function CategoriesTab({ categories, products, loading, token, canCreate = true,
 
             {/* Summary Metrics */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 12 }}>
-              <div style={{ padding: '14px 16px', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 10 }}>
+              <div style={{ padding: '14px 16px', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 0 }}>
                 <div style={{ fontSize: 11, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 4 }}>
                   Total Products
                 </div>
@@ -447,7 +447,7 @@ function CategoriesTab({ categories, products, loading, token, canCreate = true,
                   {activeCategoryProducts.length}
                 </div>
               </div>
-              <div style={{ padding: '14px 16px', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 10 }}>
+              <div style={{ padding: '14px 16px', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 0 }}>
                 <div style={{ fontSize: 11, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 4 }}>
                   Total Units in Stock
                 </div>
@@ -455,7 +455,7 @@ function CategoriesTab({ categories, products, loading, token, canCreate = true,
                   {totalUnitsInCategory.toLocaleString()}
                 </div>
               </div>
-              <div style={{ padding: '14px 16px', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 10 }}>
+              <div style={{ padding: '14px 16px', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 0 }}>
                 <div style={{ fontSize: 11, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 4 }}>
                   Low / Out of Stock
                 </div>
@@ -489,11 +489,11 @@ function CategoriesTab({ categories, products, loading, token, canCreate = true,
                 />
 
                 {filteredModalProducts.length === 0 ? (
-                  <div style={{ padding: '24px 16px', textAlign: 'center', color: '#64748b', fontSize: 13.5, background: '#f8fafc', borderRadius: 10, border: '1px solid #e2e8f0' }}>
+                  <div style={{ padding: '24px 16px', textAlign: 'center', color: '#64748b', fontSize: 13.5, background: '#f8fafc', borderRadius: 0, border: '1px solid #e2e8f0' }}>
                     No products match "{productSearch}".
                   </div>
                 ) : (
-                  <div style={{ border: '1px solid #e2e8f0', borderRadius: 10, overflowX: 'auto' }}>
+                  <div style={{ border: '1px solid #e2e8f0', borderRadius: 0, overflowX: 'auto' }}>
                     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13.5 }}>
                       <thead>
                         <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0', textAlign: 'left' }}>

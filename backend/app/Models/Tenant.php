@@ -50,6 +50,7 @@ class Tenant extends Model
         'customers' => true,
         'sales' => true,
         'invoices' => true,
+        'quotations' => true,
         'purchases' => true,
         'stock-movements' => true,
         'reports' => true,
@@ -66,7 +67,13 @@ class Tenant extends Model
         'logo_url',
         'signature_url',
         'is_subscription_expired',
+        'plan_limits',
     ];
+
+    public function getPlanLimitsAttribute(): array
+    {
+        return \App\Services\SubscriptionService::getPlanLimitsForTenant($this);
+    }
 
     public function getIsSubscriptionExpiredAttribute(): bool
     {
@@ -142,12 +149,19 @@ class Tenant extends Model
     {
         $targetPlan = strtolower(trim($planId));
         $expiresAt  = $this->calculateExtendedExpiry($targetPlan, $billingCycle);
+        $planDef    = \App\Services\SubscriptionService::getPlanDefinition($targetPlan);
 
-        $this->update([
+        $updates = [
             'subscription_plan'       => $targetPlan,
             'subscription_status'     => 'active',
             'subscription_expires_at' => $expiresAt,
-        ]);
+        ];
+
+        if ($planDef && !empty($planDef['modules'])) {
+            $updates['enabled_modules'] = $planDef['modules'];
+        }
+
+        $this->update($updates);
 
         try {
             app(\App\Services\SubscriptionService::class)->syncFromTenant(
@@ -218,16 +232,16 @@ class Tenant extends Model
 
     public function getEnabledModulesAttribute($value)
     {
-        if (empty($value)) {
-            return self::DEFAULT_MODULES;
+        $merged = self::DEFAULT_MODULES;
+
+        if (!empty($value)) {
+            $decoded = is_string($value) ? json_decode($value, true) : $value;
+            if (is_array($decoded)) {
+                $merged = array_merge(self::DEFAULT_MODULES, $decoded);
+            }
         }
 
-        $decoded = is_string($value) ? json_decode($value, true) : $value;
-        if (!is_array($decoded)) {
-            return self::DEFAULT_MODULES;
-        }
-
-        return array_merge(self::DEFAULT_MODULES, $decoded);
+        return \App\Services\SubscriptionService::clampModulesToPlan($this->subscription_plan, $merged);
     }
 
     public function getLogoUrlAttribute(): ?string
@@ -300,6 +314,11 @@ class Tenant extends Model
     public function stockMovements()
     {
         return $this->hasMany(StockMovement::class);
+    }
+
+    public function chats()
+    {
+        return $this->hasMany(Chat::class);
     }
 
     public function subscription()

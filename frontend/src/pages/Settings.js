@@ -5,6 +5,9 @@ import { API_URL as API } from '../config/api';
 import {
   computeExtendedSubscriptionExpiry,
   getRemainingSubscriptionDays,
+  hasDeveloperRole,
+  isModuleIncludedInPlan,
+  normalizePlanKey,
 } from '../utils/subscription';
 import { getReceiptTheme, THEME_OPTIONS } from '../styles/receiptThemes.js';
 
@@ -57,6 +60,13 @@ const SYSTEM_MODULES = [
     icon: '📄',
     category: 'Finance & Invoicing',
     description: 'Generate proforma and official tax invoices with digital signature embeds, PDF export, and remittance info.'
+  },
+  {
+    id: 'quotations',
+    name: 'Quotations & Estimates',
+    icon: '📋',
+    category: 'Finance & Invoicing',
+    description: 'Create and manage formal price quotes and convert approved quotations directly into invoices.'
   },
   {
     id: 'purchases',
@@ -477,12 +487,26 @@ export default function Settings({
   };
 
   // ── MODULE MANAGEMENT TOGGLES ──
+  const hasDevRole = hasDeveloperRole(user);
+
+  const isModuleIncluded = (modId) => {
+    if (hasDevRole) return true;
+    return isModuleIncludedInPlan(businessInfo, modId, user);
+  };
+
   const isModuleActive = (modId) => {
+    if (!isModuleIncluded(modId)) return false;
     const modules = businessInfo.enabled_modules || {};
     return modules[modId] !== false; // defaults to true
   };
 
   const handleToggleModule = async (modId) => {
+    if (!isModuleIncluded(modId)) {
+      const modName = SYSTEM_MODULES.find(m => m.id === modId)?.name || modId;
+      toast.info('Upgrade required', `${modName} is not included in your current package. Upgrade to unlock it.`);
+      return;
+    }
+
     const currentlyActive = isModuleActive(modId);
     const nextStatus = !currentlyActive;
 
@@ -568,8 +592,10 @@ export default function Settings({
   };
 
   const handleEnableAllModules = async () => {
-    const allEnabled = {};
-    SYSTEM_MODULES.forEach(m => { allEnabled[m.id] = true; });
+    const allEnabled = { ...(businessInfo.enabled_modules || {}) };
+    SYSTEM_MODULES.forEach(m => {
+      allEnabled[m.id] = isModuleIncluded(m.id);
+    });
 
     setBusinessInfo(prev => ({ ...prev, enabled_modules: allEnabled }));
     setFormData(prev => ({ ...prev, enabled_modules: allEnabled }));
@@ -771,7 +797,7 @@ export default function Settings({
     ...businessInfo,
   };
   const remainingSubscriptionDays = getRemainingSubscriptionDays(effectiveTenant);
-  const activePlanKey = (businessInfo.subscription_plan || 'trial').toLowerCase();
+  const activePlanKey = normalizePlanKey(businessInfo.subscription_plan) || (businessInfo.subscription_plan || 'free').toLowerCase();
   const activeStatus = (businessInfo.subscription_status || 'trial').toUpperCase();
   const activeModulesCount = SYSTEM_MODULES.filter(m => isModuleActive(m.id)).length;
 
@@ -880,6 +906,7 @@ export default function Settings({
           {/* Module Grid */}
           <div style={styles.moduleGrid}>
             {SYSTEM_MODULES.map(mod => {
+              const included = isModuleIncluded(mod.id);
               const active = isModuleActive(mod.id);
               const isToggling = togglingModules[mod.id];
 
@@ -891,7 +918,7 @@ export default function Settings({
                     borderColor: active ? '#cbd5e1' : '#e2e8f0',
                     backgroundColor: active ? '#ffffff' : '#f8fafc',
                     boxShadow: active ? '0 2px 4px rgba(0,0,0,0.03)' : 'none',
-                    opacity: isToggling ? 0.7 : 1,
+                    opacity: !included ? 0.65 : isToggling ? 0.7 : 1,
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12 }}>
@@ -917,15 +944,15 @@ export default function Settings({
                     <button
                       type="button"
                       onClick={() => handleToggleModule(mod.id)}
-                      disabled={isToggling}
-                      title={active ? 'Click to disable module' : 'Click to enable module'}
+                      disabled={isToggling || !included}
+                      title={!included ? 'Included in a higher package — upgrade to unlock' : active ? 'Click to disable module' : 'Click to enable module'}
                       style={{
                         width: '46px',
                         height: '26px',
                         borderRadius: '14px',
                         backgroundColor: active ? '#10b981' : '#cbd5e1',
                         border: 'none',
-                        cursor: isToggling ? 'wait' : 'pointer',
+                        cursor: !included ? 'not-allowed' : isToggling ? 'wait' : 'pointer',
                         position: 'relative',
                         transition: 'background-color 0.2s ease',
                         padding: '2px',
@@ -956,8 +983,8 @@ export default function Settings({
                   </p>
 
                   <div style={{ marginTop: 14, paddingTop: 10, borderTop: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ fontSize: 11, fontWeight: 600, color: active ? '#059669' : '#64748b' }}>
-                      {active ? '● Active in Workspace' : '○ Hidden from Menu'}
+                    <span style={{ fontSize: 11, fontWeight: 600, color: !included ? '#b45309' : active ? '#059669' : '#64748b' }}>
+                      {!included ? '🔒 Upgrade Plan to Unlock' : active ? '● Active in Workspace' : '○ Hidden from Menu'}
                     </span>
                     <span style={{ fontSize: 11, color: '#94a3b8' }}>
                       {active ? 'Visible to authorized users' : 'Disabled for all users'}
@@ -1252,7 +1279,7 @@ export default function Settings({
                             onClick={() => setFormData(prev => ({ ...prev, receipt_color: opt.id }))}
                             style={{
                               border: isSelected ? `2px solid ${opt.primary}` : '1.5px solid #e2e8f0',
-                              borderRadius: '10px',
+                              borderRadius: 0,
                               padding: '12px 14px',
                               cursor: 'pointer',
                               background: isSelected ? opt.light : '#ffffff',
@@ -1294,7 +1321,7 @@ export default function Settings({
                       return (
                         <div style={{
                           border: '1.5px solid #e2e8f0',
-                          borderRadius: '10px',
+                          borderRadius: 0,
                           padding: '16px',
                           background: '#f8fafc',
                           marginTop: '4px'
@@ -2048,8 +2075,8 @@ export default function Settings({
                 <div
                   key={plan.id}
                   style={{
-                    border: plan.id === 'business' ? '2px solid #071629' : '1px solid #cbd5e1',
-                    borderRadius: '10px',
+                    border: plan.id === 'business_plus' ? '2px solid #071629' : '1px solid #cbd5e1',
+                    borderRadius: 0,
                     padding: '22px',
                     background: '#ffffff',
                     display: 'flex',
@@ -2150,7 +2177,7 @@ const styles = {
     padding: '60px 20px',
     textAlign: 'center',
     background: '#ffffff',
-    borderRadius: '16px',
+    borderRadius: 0,
     border: '1px solid #e2e8f0',
     display: 'flex',
     flexDirection: 'column',
@@ -2264,7 +2291,7 @@ const styles = {
   },
   sectionCard: {
     background: '#ffffff',
-    borderRadius: '14px',
+    borderRadius: 0,
     border: '1px solid #e2e8f0',
     boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
     overflow: 'hidden',
@@ -2358,7 +2385,7 @@ const styles = {
   logoPreviewBox: {
     width: '100px',
     height: '100px',
-    borderRadius: '12px',
+    borderRadius: 0,
     border: '1.5px dashed #cbd5e1',
     background: '#f8fafc',
     display: 'flex',
@@ -2550,7 +2577,7 @@ const styles = {
   /* ── VIEW MODE STYLES ── */
   heroCard: {
     background: '#ffffff',
-    borderRadius: '14px',
+    borderRadius: 0,
     border: '1px solid #e2e8f0',
     padding: '24px',
     boxShadow: '0 2px 5px rgba(0,0,0,0.03)',
@@ -2558,7 +2585,7 @@ const styles = {
   heroLogoWrapper: {
     width: '90px',
     height: '90px',
-    borderRadius: '14px',
+    borderRadius: 0,
     border: '1px solid #e2e8f0',
     background: '#f8fafc',
     padding: '6px',
@@ -2624,7 +2651,7 @@ const styles = {
   },
   infoCard: {
     background: '#ffffff',
-    borderRadius: '14px',
+    borderRadius: 0,
     border: '1px solid #e2e8f0',
     overflow: 'hidden',
     boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
@@ -2675,13 +2702,13 @@ const styles = {
   signatureSpecimenCard: {
     background: '#f8fafc',
     border: '1px solid #e2e8f0',
-    borderRadius: '10px',
+    borderRadius: 0,
     padding: '16px',
     textAlign: 'center',
   },
   emptySpecimenBox: {
     padding: '24px 16px',
-    borderRadius: '10px',
+    borderRadius: 0,
     border: '1.5px dashed #cbd5e1',
     background: '#f8fafc',
     textAlign: 'center',
@@ -2717,7 +2744,7 @@ const styles = {
   remittanceBox: {
     background: '#f8fafc',
     border: '1px solid #e2e8f0',
-    borderRadius: '10px',
+    borderRadius: 0,
     padding: '14px',
   },
   remittanceTitle: {
@@ -2754,7 +2781,7 @@ const styles = {
   /* ── MODULE MANAGEMENT STYLES ── */
   modulesHeaderCard: {
     background: '#ffffff',
-    borderRadius: '14px',
+    borderRadius: 0,
     border: '1px solid #e2e8f0',
     padding: '20px 24px',
     boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
@@ -2765,7 +2792,7 @@ const styles = {
     gap: '16px',
   },
   moduleCard: {
-    borderRadius: '14px',
+    borderRadius: 0,
     border: '1.5px solid #e2e8f0',
     padding: '18px 20px',
     transition: 'all 0.2s ease',
@@ -2794,7 +2821,7 @@ const styles = {
   },
   coreSystemBox: {
     background: '#f8fafc',
-    borderRadius: '12px',
+    borderRadius: 0,
     border: '1px solid #e2e8f0',
     padding: '16px 20px',
   },

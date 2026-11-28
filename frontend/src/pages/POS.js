@@ -15,6 +15,71 @@ import {
   useHardwareScanner,
 } from '../utils/hardwareScanner';
 
+const PAYMENT_METHODS = [
+  {
+    value: 'cash',
+    label: 'Cash',
+    hint: 'Pay at register',
+    accent: '#16a34a',
+    bgTint: '#f0fdf4',
+    iconBg: '#dcfce7',
+    renderIcon: () => (
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <rect x="2" y="6" width="20" height="12" />
+        <circle cx="12" cy="12" r="2.5" />
+        <path d="M6 12h.01M18 12h.01" />
+      </svg>
+    ),
+  },
+  {
+    value: 'card',
+    label: 'Card',
+    hint: 'Debit / Credit',
+    accent: '#4f46e5',
+    bgTint: '#eef2ff',
+    iconBg: '#e0e7ff',
+    renderIcon: () => (
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <rect x="2" y="5" width="20" height="14" />
+        <line x1="2" y1="10" x2="22" y2="10" />
+        <line x1="6" y1="15" x2="10" y2="15" />
+      </svg>
+    ),
+  },
+  {
+    value: 'mobile_money',
+    label: 'Mobile Money',
+    hint: 'Instant wallet',
+    accent: '#0891b2',
+    bgTint: '#ecfeff',
+    iconBg: '#cffafe',
+    renderIcon: () => (
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <rect x="6" y="2" width="12" height="20" />
+        <line x1="12" y1="18" x2="12.01" y2="18" />
+      </svg>
+    ),
+  },
+  {
+    value: 'bank_transfer',
+    label: 'Bank Transfer',
+    hint: 'Direct deposit',
+    accent: '#2563eb',
+    bgTint: '#eff6ff',
+    iconBg: '#dbeafe',
+    renderIcon: () => (
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <polygon points="12 3 3 8 21 8" />
+        <line x1="5" y1="10" x2="5" y2="18" />
+        <line x1="10" y1="10" x2="10" y2="18" />
+        <line x1="14" y1="10" x2="14" y2="18" />
+        <line x1="19" y1="10" x2="19" y2="18" />
+        <line x1="3" y1="20" x2="21" y2="20" />
+      </svg>
+    ),
+  },
+];
+
 const isPriceInvalid = (item) => {
   if (!item) return false;
   if (item.isInvalid) return true;
@@ -782,7 +847,7 @@ function POSTab({ products = [], categories = [], customers = [], token, user, o
       {/* Header */}
       <div className="section-hero" style={{
         background: 'linear-gradient(135deg, #0f172a 0%, #1e3a5f 100%)',
-        borderRadius: 16, padding: '24px 32px', marginBottom: 20,
+        borderRadius: 0, padding: '24px 32px', marginBottom: 20,
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         boxShadow: '0 4px 24px rgba(15,23,42,0.14)',
       }}>
@@ -793,16 +858,14 @@ function POSTab({ products = [], categories = [], customers = [], token, user, o
             Build carts for one or multiple independent sales, and checkout individually or in an atomic batch (up to 200).
           </p>
         </div>
-        <div style={{ textAlign: 'right' }}>
-          <div style={{ fontSize: 11, fontWeight: 600, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 4 }}>Items in cart</div>
-          <div style={{ fontSize: 26, fontWeight: 800, color: '#f8fafc' }}>{cart.reduce((s, i) => s + (parseInt(i.quantity, 10) || 0), 0)}</div>
-          <div style={{ fontSize: 11, fontWeight: 600, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 4 }}>
+        <div className="pos-hero-cart-summary" style={{ textAlign: 'right' }}>
+          <div style={{ fontSize: 11, fontWeight: 600, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 4 }}>
             {drafts.length > 1 ? `Active / Total Items (${drafts.length} Sales)` : 'Items in cart'}
           </div>
-          <div style={{ fontSize: 26, fontWeight: 800, color: '#f8fafc' }}>
-            {cart.reduce((s, i) => s + i.quantity, 0)}
+          <div data-testid="pos-cart-count" style={{ fontSize: 26, fontWeight: 800, color: '#0f172a' }}>
+            {cart.reduce((s, i) => s + (parseInt(i.quantity, 10) || 0), 0)}
             {drafts.length > 1 && (
-              <span style={{ fontSize: 16, fontWeight: 500, color: '#94a3b8', marginLeft: 8 }}>
+              <span style={{ fontSize: 16, fontWeight: 500, color: '#64748b', marginLeft: 8 }}>
                 / {totalDraftItems} total
               </span>
             )}
@@ -850,7 +913,7 @@ function POSTab({ products = [], categories = [], customers = [], token, user, o
                   boxSizing: 'border-box',
                   padding: '10px 52px 10px 42px',
                   border: `2px solid ${barcodeFlash === 'success' ? '#16a34a' : barcodeFlash === 'error' ? '#dc2626' : '#e2e8f0'}`,
-                  borderRadius: 10,
+                  borderRadius: 0,
                   fontSize: 14,
                   fontFamily: 'inherit',
                   outline: 'none',
@@ -874,7 +937,7 @@ function POSTab({ products = [], categories = [], customers = [], token, user, o
                   right: 7,
                   width: 34,
                   height: 32,
-                  borderRadius: 7,
+                  borderRadius: 0,
                   border: '1px solid #cbd5e1',
                   background: '#f8fafc',
                   color: '#475569',
@@ -927,7 +990,7 @@ function POSTab({ products = [], categories = [], customers = [], token, user, o
                             justifyContent: 'space-between',
                             gap: 12,
                             padding: '10px 12px',
-                            borderRadius: 10,
+                            borderRadius: 0,
                             border: '1px solid #e2e8f0',
                             background: '#f8fafc',
                           }}
@@ -1086,7 +1149,7 @@ function POSTab({ products = [], categories = [], customers = [], token, user, o
           {/* ── Multi-Sale Drafts Tabs ── */}
           <div style={{
             background: '#ffffff',
-            borderRadius: 12,
+            borderRadius: 0,
             border: '1.5px solid #e2e8f0',
             padding: '10px 12px',
             boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
@@ -1095,7 +1158,7 @@ function POSTab({ products = [], categories = [], customers = [], token, user, o
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <span style={{ fontSize: 13, fontWeight: 700, color: '#0f172a' }}>Sales Queue</span>
                 <span style={{
-                  fontSize: 11, fontWeight: 700, padding: '1px 7px', borderRadius: 12,
+                  fontSize: 11, fontWeight: 700, padding: '1px 7px', borderRadius: 0,
                   background: '#f1f5f9', color: '#475569'
                 }}>
                   {drafts.length} / 200
@@ -1107,7 +1170,7 @@ function POSTab({ products = [], categories = [], customers = [], token, user, o
                 disabled={drafts.length >= 200 || submitting}
                 style={{
                   padding: '4px 10px',
-                  borderRadius: 6,
+                  borderRadius: 0,
                   border: '1px solid #c7d2fe',
                   background: drafts.length >= 200 ? '#f1f5f9' : '#eff6ff',
                   color: drafts.length >= 200 ? '#94a3b8' : '#3730a3',
@@ -1143,7 +1206,7 @@ function POSTab({ products = [], categories = [], customers = [], token, user, o
                       alignItems: 'center',
                       gap: 6,
                       padding: '6px 10px',
-                      borderRadius: 8,
+                      borderRadius: 0,
                       cursor: 'pointer',
                       border: `1.5px solid ${isActive ? '#4f46e5' : '#e2e8f0'}`,
                       background: isActive ? '#f5f3ff' : '#f8fafc',
@@ -1158,7 +1221,7 @@ function POSTab({ products = [], categories = [], customers = [], token, user, o
                     <span>{draft.label || `Sale ${idx + 1}`}</span>
                     <span style={{
                       padding: '1px 6px',
-                      borderRadius: 10,
+                      borderRadius: 0,
                       fontSize: 10,
                       fontWeight: 700,
                       background: isActive ? '#4f46e5' : '#e2e8f0',
@@ -1205,7 +1268,7 @@ function POSTab({ products = [], categories = [], customers = [], token, user, o
               ].map(type => (
                 <label key={type.value} style={{
                   display: 'flex', alignItems: 'center', gap: 10,
-                  padding: '10px 12px', borderRadius: 8, cursor: 'pointer',
+                  padding: '10px 12px', borderRadius: 0, cursor: 'pointer',
                   border: `1.5px solid ${customerType === type.value ? '#4f46e5' : '#e2e8f0'}`,
                   background: customerType === type.value ? '#f5f3ff' : '#fff',
                   transition: 'all 0.15s',
@@ -1393,19 +1456,97 @@ function POSTab({ products = [], categories = [], customers = [], token, user, o
                 </div>
               </div>
 
-              <div style={{ marginBottom: 12 }}>
+              <div style={{ marginBottom: 14 }}>
                 <label style={posS.label}>Payment Method</label>
-                <select style={posS.select} value={paymentMethod} onChange={e => { setPaymentMethod(e.target.value); setAmountPaid(''); setCashNote(''); }}>
-                  <option value="cash">💵 Cash</option>
-                  <option value="card">💳 Card</option>
-                  <option value="mobile_money">📱 Mobile Money</option>
-                  <option value="bank_transfer">🏦 Bank Transfer</option>
-                </select>
+                <div
+                  role="radiogroup"
+                  aria-label="Payment Method"
+                  data-testid="pos-payment-method"
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: '1fr 1fr',
+                    gap: 8,
+                  }}
+                >
+                  {PAYMENT_METHODS.map((pm) => {
+                    const isSelected = paymentMethod === pm.value;
+                    return (
+                      <button
+                        key={pm.value}
+                        type="button"
+                        role="radio"
+                        aria-checked={isSelected}
+                        data-testid={`pos-payment-method-${pm.value}`}
+                        onClick={() => {
+                          setPaymentMethod(pm.value);
+                          setAmountPaid('');
+                          setCashNote('');
+                        }}
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          alignItems: 'flex-start',
+                          gap: 6,
+                          padding: '10px 11px',
+                          borderRadius: 0,
+                          border: isSelected ? `1.5px solid ${pm.accent}` : '1.5px solid #e2e8f0',
+                          borderLeft: isSelected ? `3px solid ${pm.accent}` : '1.5px solid #e2e8f0',
+                          background: isSelected ? pm.bgTint : '#ffffff',
+                          boxShadow: isSelected ? '0 2px 6px rgba(15, 23, 42, 0.06)' : 'none',
+                          cursor: 'pointer',
+                          textAlign: 'left',
+                          fontFamily: 'inherit',
+                          transition: 'all 0.15s ease',
+                          position: 'relative',
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+                          <span
+                            style={{
+                              width: 26,
+                              height: 26,
+                              borderRadius: 0,
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              background: isSelected ? pm.iconBg : '#f8fafc',
+                              color: isSelected ? pm.accent : '#64748b',
+                              border: `1px solid ${isSelected ? pm.accent + '44' : '#e2e8f0'}`,
+                            }}
+                          >
+                            {pm.renderIcon()}
+                          </span>
+                          {isSelected && (
+                            <span
+                              aria-hidden="true"
+                              style={{
+                                fontSize: 11,
+                                fontWeight: 800,
+                                color: pm.accent,
+                                lineHeight: 1,
+                              }}
+                            >
+                              ✓
+                            </span>
+                          )}
+                        </div>
+                        <div style={{ minWidth: 0, width: '100%' }}>
+                          <div style={{ fontSize: 12.5, fontWeight: 700, color: isSelected ? '#0f172a' : '#334155', lineHeight: 1.2 }}>
+                            {pm.label}
+                          </div>
+                          <div style={{ fontSize: 10.5, fontWeight: 500, color: '#64748b', marginTop: 2, lineHeight: 1.2 }}>
+                            {pm.hint}
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               {/* Cash payment panel */}
               {paymentMethod === 'cash' && (
-                <div style={{ background: '#f8fafc', border: '1.5px solid #e2e8f0', borderRadius: 12, padding: '14px 16px', marginBottom: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <div style={{ background: '#f8fafc', border: '1.5px solid #e2e8f0', borderRadius: 0, padding: '14px 16px', marginBottom: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
                   <div style={{ fontWeight: 700, fontSize: 14, color: '#0f172a', display: 'flex', alignItems: 'center', gap: 6 }}>
                     💵 Payment (Cash)
                   </div>
@@ -1426,7 +1567,7 @@ function POSTab({ products = [], categories = [], customers = [], token, user, o
                   {/* Exact Amount shortcut */}
                   <button
                     style={{
-                      width: '100%', padding: '10px', borderRadius: 10, border: '1.5px solid #bfdbfe',
+                      width: '100%', padding: '10px', borderRadius: 0, border: '1.5px solid #bfdbfe',
                       background: '#eff6ff', color: '#1d4ed8', fontWeight: 600, fontSize: 13,
                       cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
                     }}
@@ -1438,7 +1579,7 @@ function POSTab({ products = [], categories = [], customers = [], token, user, o
                   {/* Change */}
                   <div style={{
                     display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                    background: '#f0fdf4', border: '1.5px solid #bbf7d0', borderRadius: 10, padding: '10px 14px',
+                    background: '#f0fdf4', border: '1.5px solid #bbf7d0', borderRadius: 0, padding: '10px 14px',
                   }}>
                     <span style={{ fontWeight: 700, fontSize: 14, color: '#0f172a' }}>Change:</span>
                     <span style={{ fontWeight: 700, fontSize: 16, color: parseCurrency(amountPaid) < cartTotal ? '#dc2626' : '#16a34a' }}>
@@ -1493,7 +1634,7 @@ function POSTab({ products = [], categories = [], customers = [], token, user, o
                   onClick={handleCheckoutSingle}
                   disabled={cart.length === 0 || submitting || !canSell || hasInvalidPrice}
                   style={{
-                    width: '100%', padding: '13px', borderRadius: 10, border: 'none',
+                    width: '100%', padding: '13px', borderRadius: 0, border: 'none',
                     background: (cart.length === 0 || !canSell || hasInvalidPrice) ? '#e2e8f0' : '#be123c',
                     color: (cart.length === 0 || !canSell || hasInvalidPrice) ? '#94a3b8' : '#fff',
                     fontSize: 14, fontWeight: 700, cursor: (cart.length === 0 || !canSell || hasInvalidPrice) ? 'not-allowed' : 'pointer',
@@ -1520,7 +1661,7 @@ function POSTab({ products = [], categories = [], customers = [], token, user, o
                     onClick={handleCheckoutBatch}
                     disabled={validDrafts.length === 0 || submitting || !canSell}
                     style={{
-                      width: '100%', padding: '13px', borderRadius: 10, border: 'none',
+                      width: '100%', padding: '13px', borderRadius: 0, border: 'none',
                       background: (validDrafts.length === 0 || submitting || !canSell) ? '#e2e8f0' : '#4f46e5',
                       color: (validDrafts.length === 0 || submitting || !canSell) ? '#94a3b8' : '#fff',
                       fontSize: 14, fontWeight: 700, cursor: (validDrafts.length === 0 || submitting || !canSell) ? 'not-allowed' : 'pointer',

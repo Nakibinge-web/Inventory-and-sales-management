@@ -27,6 +27,7 @@ const DASHBOARD_ROUTES = [
   'customers',
   'sales',
   'invoices',
+  'quotations',
   'purchases',
   'stock-movements',
   'reports',

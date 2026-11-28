@@ -292,4 +292,81 @@ describe('AddProductForm & EditProductForm Barcode / QR Code switcher', () => {
     expect(onSuccess).not.toHaveBeenCalled();
     expect(codeInput).toHaveValue('1234567890128');
   });
+
+  test('allows adding more than one product at a go and submits batch to /api/products/bulk', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        success: true,
+        data: [
+          { id: 101, name: 'Product One', stock: 10, price: 5000 },
+          { id: 102, name: 'Product Two', stock: 20, price: 9000 },
+        ],
+      }),
+    });
+    const onSuccess = vi.fn();
+
+    render(
+      <AddProductForm
+        token="test-token"
+        categories={[]}
+        suppliers={[]}
+        onSuccess={onSuccess}
+        onCancel={vi.fn()}
+      />
+    );
+
+    // Fill Product #1
+    fireEvent.change(screen.getByPlaceholderText(/Memory Foam Mattress Queen/i), {
+      target: { value: 'Product One' },
+    });
+    fireEvent.change(screen.getByDisplayValue('— Select measurement unit —'), {
+      target: { value: 'Pieces (pcs)' },
+    });
+    fireEvent.change(screen.getByPlaceholderText('Enter current stock quantity'), {
+      target: { value: '10' },
+    });
+    fireEvent.change(screen.getByPlaceholderText('e.g. 75,000'), {
+      target: { value: '5000' },
+    });
+
+    // Click "Add Another Product"
+    fireEvent.click(screen.getByTestId('add-another-product-btn'));
+
+    expect(screen.getByTestId('bulk-products-banner')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Save 2 Products to Inventory/i })).toBeInTheDocument();
+
+    // Fill Product #2 (expanded card)
+    fireEvent.change(screen.getByPlaceholderText(/Memory Foam Mattress Queen/i), {
+      target: { value: 'Product Two' },
+    });
+    fireEvent.change(screen.getByDisplayValue('— Select measurement unit —'), {
+      target: { value: 'Boxes' },
+    });
+    fireEvent.change(screen.getByPlaceholderText('Enter current stock quantity'), {
+      target: { value: '20' },
+    });
+    fireEvent.change(screen.getByPlaceholderText('e.g. 75,000'), {
+      target: { value: '9000' },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Save 2 Products to Inventory/i }));
+
+    await waitFor(() => {
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      expect(onSuccess).toHaveBeenCalledTimes(1);
+    });
+
+    const [endpoint, requestInit] = fetchSpy.mock.calls[0];
+    expect(endpoint).toContain('/products/bulk');
+    const submitted = requestInit.body;
+    expect(submitted.get('products[0][name]')).toBe('Product One');
+    expect(submitted.get('products[1][name]')).toBe('Product Two');
+    expect(submitted.get('products[0][stock]')).toBe('10');
+    expect(submitted.get('products[1][price]')).toBe('9000');
+    expect(onSuccess).toHaveBeenCalledWith([
+      { id: 101, name: 'Product One', stock: 10, price: 5000 },
+      { id: 102, name: 'Product Two', stock: 20, price: 9000 },
+    ]);
+  });
 });

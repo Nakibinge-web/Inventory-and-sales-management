@@ -2,17 +2,43 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Chat;
+use App\Models\User;
 use App\Services\Ai\AiManager;
 use App\Services\Ai\AiProviderException;
 use App\Services\Ai\PromptInjectionException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class AiController extends Controller
 {
     public function __construct(private AiManager $ai)
     {
+    }
+
+    /**
+     * Resolve the authenticated user alongside their bound tenant ID for strict tenant isolation.
+     *
+     * @return array{0: User, 1: int}|null
+     */
+    private function resolveTenantUser(): ?array
+    {
+        $user = Auth::user();
+        if (!$user || !$user->tenant_id) {
+            return null;
+        }
+
+        $tenantId = app()->has('current_tenant')
+            ? (int) app('current_tenant')->id
+            : (int) $user->tenant_id;
+
+        if ((int) $user->tenant_id !== $tenantId) {
+            return null;
+        }
+
+        return [$user, $tenantId];
     }
 
     /**
@@ -70,25 +96,134 @@ class AiController extends Controller
     }
 
     /**
+     * GET /api/ai/chats
+     * Return previous AI chat messages belonging strictly to the authenticated user & tenant.
+     */
+    public function history(): JsonResponse
+    {
+        $resolved = $this->resolveTenantUser();
+        if (!$resolved) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tenant not identified.',
+            ], 403);
+        }
+
+        [$user, $tenantId] = $resolved;
+
+        $chats = Chat::query()
+            ->where('tenant_id', $tenantId)
+            ->where('user_id', $user->id)
+            ->orderBy('id', 'asc')
+            ->get([
+                'id',
+                'tenant_id',
+                'user_id',
+                'role',
+                'message',
+                'provider',
+                'provider_label',
+                'model',
+                'failover_used',
+                'created_at',
+            ]);
+
+        return response()->json([
+            'success' => true,
+            'data'    => $chats,
+        ]);
+    }
+
+    /**
+     * DELETE /api/ai/chats
+     * Clear AI chat history belonging strictly to the authenticated user & tenant.
+     */
+    public function clearHistory(): JsonResponse
+    {
+        $resolved = $this->resolveTenantUser();
+        if (!$resolved) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tenant not identified.',
+            ], 403);
+        }
+
+        [$user, $tenantId] = $resolved;
+
+        $deleted = Chat::query()
+            ->where('tenant_id', $tenantId)
+            ->where('user_id', $user->id)
+            ->delete();
+
+        return response()->json([
+            'success' => true,
+            'deleted' => $deleted,
+            'message' => 'Chat history cleared.',
+        ]);
+    }
+
+    /**
      * POST /api/ai/chat
-     * Accepts { question: string } and returns an AI-generated answer
-     * grounded in the tenant's actual business data using the active/fallback AI provider.
+     * Accepts { question: string }, persists the user prompt and AI answer in chats scoped
+     * strictly to the tenant & user, and returns the generated response.
      */
     public function chat(Request $request): JsonResponse
     {
         $request->validate(['question' => 'required|string|max:1000']);
 
+        $resolved = $this->resolveTenantUser();
+        if (!$resolved) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tenant not identified.',
+            ], 403);
+        }
+
+        [$user, $tenantId] = $resolved;
+        $question = trim((string) $request->question);
+
+        if ($question === '') {
+            return response()->json([
+                'success' => false,
+                'message' => 'The question field is required.',
+            ], 422);
+        }
+
         try {
-            $result = $this->ai->chat(Auth::user(), $request->question);
+            $result = $this->ai->chat($user, $question);
+
+            [$userChat, $assistantChat] = DB::transaction(function () use ($tenantId, $user, $question, $result) {
+                $u = Chat::create([
+                    'tenant_id' => $tenantId,
+                    'user_id'   => $user->id,
+                    'role'      => 'user',
+                    'message'   => $question,
+                ]);
+
+                $a = Chat::create([
+                    'tenant_id'      => $tenantId,
+                    'user_id'        => $user->id,
+                    'role'           => 'assistant',
+                    'message'        => $result['answer'],
+                    'provider'       => $result['provider'] ?? null,
+                    'provider_label' => $result['provider_label'] ?? null,
+                    'model'          => $result['model'] ?? null,
+                    'failover_used'  => (bool) ($result['failover_used'] ?? false),
+                ]);
+
+                return [$u, $a];
+            });
 
             return response()->json([
-                'success'          => true,
-                'answer'           => $result['answer'],
-                'provider'         => $result['provider'],
-                'provider_label'   => $result['provider_label'],
-                'model'            => $result['model'],
-                'failover_used'    => $result['failover_used'],
-                'primary_provider' => $result['primary_provider'],
+                'success'           => true,
+                'answer'            => $result['answer'],
+                'provider'          => $result['provider'],
+                'provider_label'    => $result['provider_label'],
+                'model'             => $result['model'],
+                'failover_used'     => $result['failover_used'],
+                'primary_provider'  => $result['primary_provider'],
+                'user_message'      => $userChat,
+                'assistant_message' => $assistantChat,
             ]);
         } catch (PromptInjectionException $e) {
             return response()->json([
