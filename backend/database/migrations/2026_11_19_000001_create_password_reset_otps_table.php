@@ -17,7 +17,7 @@ return new class extends Migration
             $table->string('reset_token_hash')->nullable();
             $table->unsignedTinyInteger('attempts')->default(0);
             $table->timestamp('verified_at')->nullable();
-            $table->timestamp('expires_at');
+            $table->timestamp('expires_at')->nullable();
             $table->timestamp('used_at')->nullable();
             $table->timestamps();
 

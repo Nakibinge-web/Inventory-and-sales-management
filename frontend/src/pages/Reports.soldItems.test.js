@@ -31,94 +31,97 @@ describe('ReportsTab sold items dropdown in sales transactions table', () => {
   });
 
   test('renders items dropdown per sale in Daily Sales report and toggles sold item details on click', async () => {
-    // 1st call: initial fetchAutomationPreferences on mount
-    global.fetch.mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({ success: true, data: [] }),
-    });
+    const dailyPayload = {
+      success: true,
+      data: {
+        date: '2026-11-19',
+        total_sales: 55000,
+        total_cost: 38000,
+        total_profit: 17000,
+        total_transactions: 2,
+        sales: [
+          {
+            id: 101,
+            created_at: '2026-11-19T09:15:00Z',
+            payment_method: 'cash',
+            total_amount: 35000,
+            cost: 24000,
+            profit: 11000,
+            user: { id: 1, name: 'Alice Cashier' },
+            sale_items: [
+              {
+                id: 1,
+                product_id: 10,
+                quantity: 2,
+                price: 10000,
+                subtotal: 20000,
+                product: {
+                  id: 10,
+                  name: 'Kakira Sugar 2kg',
+                  sku: 'SUG-2KG',
+                  unit: 'packs',
+                  cost_price: 7000,
+                  category: { id: 1, name: 'Groceries' },
+                },
+              },
+              {
+                id: 2,
+                product_id: 11,
+                quantity: 3,
+                price: 5000,
+                subtotal: 15000,
+                product: {
+                  id: 11,
+                  name: 'Fresh Dairy Milk 1L',
+                  sku: 'MLK-1L',
+                  unit: 'pcs',
+                  cost_price: 3500,
+                  category: { id: 2, name: 'Dairy' },
+                },
+              },
+            ],
+          },
+          {
+            id: 102,
+            created_at: '2026-11-19T11:30:00Z',
+            payment_method: 'mobile_money',
+            total_amount: 20000,
+            cost: 14000,
+            profit: 6000,
+            user: { id: 2, name: 'Bob Cashier' },
+            sale_items: [
+              {
+                id: 3,
+                product_id: 12,
+                quantity: 1,
+                price: 20000,
+                subtotal: 20000,
+                product: {
+                  id: 12,
+                  name: 'Sunflower Cooking Oil 3L',
+                  sku: 'OIL-3L',
+                  unit: 'btl',
+                  cost_price: 14000,
+                  category: { id: 1, name: 'Groceries' },
+                },
+              },
+            ],
+          },
+        ],
+      },
+    };
 
-    // 2nd call: Generate Daily Sales Report
-    global.fetch.mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({
-        success: true,
-        data: {
-          date: '2026-11-19',
-          total_sales: 55000,
-          total_cost: 38000,
-          total_profit: 17000,
-          total_transactions: 2,
-          sales: [
-            {
-              id: 101,
-              created_at: '2026-11-19T09:15:00Z',
-              payment_method: 'cash',
-              total_amount: 35000,
-              cost: 24000,
-              profit: 11000,
-              user: { id: 1, name: 'Alice Cashier' },
-              sale_items: [
-                {
-                  id: 1,
-                  product_id: 10,
-                  quantity: 2,
-                  price: 10000,
-                  subtotal: 20000,
-                  product: {
-                    id: 10,
-                    name: 'Kakira Sugar 2kg',
-                    sku: 'SUG-2KG',
-                    unit: 'packs',
-                    cost_price: 7000,
-                    category: { id: 1, name: 'Groceries' },
-                  },
-                },
-                {
-                  id: 2,
-                  product_id: 11,
-                  quantity: 3,
-                  price: 5000,
-                  subtotal: 15000,
-                  product: {
-                    id: 11,
-                    name: 'Fresh Dairy Milk 1L',
-                    sku: 'MLK-1L',
-                    unit: 'pcs',
-                    cost_price: 3500,
-                    category: { id: 2, name: 'Dairy' },
-                  },
-                },
-              ],
-            },
-            {
-              id: 102,
-              created_at: '2026-11-19T11:30:00Z',
-              payment_method: 'mobile_money',
-              total_amount: 20000,
-              cost: 14000,
-              profit: 6000,
-              user: { id: 2, name: 'Bob Cashier' },
-              sale_items: [
-                {
-                  id: 3,
-                  product_id: 12,
-                  quantity: 1,
-                  price: 20000,
-                  subtotal: 20000,
-                  product: {
-                    id: 12,
-                    name: 'Sunflower Cooking Oil 3L',
-                    sku: 'OIL-3L',
-                    unit: 'btl',
-                    cost_price: 14000,
-                    category: { id: 1, name: 'Groceries' },
-                  },
-                },
-              ],
-            },
-          ],
-        },
-      }),
+    global.fetch.mockImplementation((url) => {
+      if (String(url).includes('/sales/daily-report')) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => dailyPayload,
+        });
+      }
+      return Promise.resolve({
+        ok: true,
+        json: async () => ({ success: true, data: [] }),
+      });
     });
 
     render(<ReportsTab {...baseProps} />);

@@ -367,6 +367,8 @@ class AiProviderAndSecurityTest extends TestCase
             ->assertOk()
             ->assertJsonPath('deleted', 2);
 
+        app()->forgetInstance('current_tenant');
+
         $this->assertSame(4, Chat::where('tenant_id', $tenantA->id)->count());
         $this->assertSame(0, Chat::where('tenant_id', $tenantB->id)->count());
     }

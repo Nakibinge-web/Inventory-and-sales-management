@@ -645,95 +645,6 @@ class SaleController extends Controller
         return response()->json(['success' => true, 'message' => 'Sale deleted and stock restored successfully.']);
     }
 
-    /**
-     * Calculate the total cost and profit for a collection of sales.
-     * Cost  = sum of (item.quantity × cost_price) across all sale items.
-     * Profit = total_sales_amount − total_cost.
-     * Never silently treats unavailable product costs as zero.
-     *
-     * Returns ['total_cost' => ?float, 'known_cost' => float, 'total_profit' => ?float, 'cost_status' => string, 'sales' => collection].
-     */
-    private function calcProfitForSales($sales): array
-    {
-        $knownCost        = 0.0;
-        $estimatedSales   = 0;
-        $unavailableSales = 0;
-
-        $salesWithProfit = $sales->map(function ($sale) use (&$knownCost, &$estimatedSales, &$unavailableSales) {
-            $saleKnownCost        = 0.0;
-            $saleEstimatedItems   = 0;
-            $saleUnavailableItems = 0;
-            $saleItemCount        = 0;
-
-            foreach ($sale->saleItems as $item) {
-                $qty = (int) $item->quantity;
-                $saleItemCount++;
-
-                if ($item->cost_price !== null) {
-                    $saleKnownCost += $qty * floatval($item->cost_price);
-                } elseif ($item->product !== null && $item->product->cost_price !== null) {
-                    $saleKnownCost += $qty * floatval($item->product->cost_price);
-                    $saleEstimatedItems++;
-                } else {
-                    $saleUnavailableItems++;
-                }
-            }
-
-            $knownCost += $saleKnownCost;
-
-            if ($saleUnavailableItems > 0 || $saleItemCount === 0) {
-                $saleCostStatus = 'unavailable';
-                $saleCost       = null;
-                $saleProfit     = null;
-                $unavailableSales++;
-            } elseif ($saleEstimatedItems > 0) {
-                $saleCostStatus = 'estimated';
-                $saleCost       = round($saleKnownCost, 2);
-                $saleProfit     = round(floatval($sale->total_amount) - $saleKnownCost, 2);
-                $estimatedSales++;
-            } else {
-                $saleCostStatus = 'recorded';
-                $saleCost       = round($saleKnownCost, 2);
-                $saleProfit     = round(floatval($sale->total_amount) - $saleKnownCost, 2);
-            }
-
-            // Append computed fields without persisting
-            $sale->setAttribute('cost',        $saleCost);
-            $sale->setAttribute('known_cost',  round($saleKnownCost, 2));
-            $sale->setAttribute('profit',      $saleProfit);
-            $sale->setAttribute('cost_status', $saleCostStatus);
-            return $sale;
-        });
-
-        $totalSales = floatval($sales->sum('total_amount'));
-
-        if ($sales->isEmpty()) {
-            $costStatus  = 'no_sales';
-            $totalCost   = 0.0;
-            $totalProfit = 0.0;
-        } elseif ($unavailableSales > 0) {
-            $costStatus  = 'unavailable';
-            $totalCost   = null;
-            $totalProfit = null;
-        } elseif ($estimatedSales > 0) {
-            $costStatus  = 'estimated';
-            $totalCost   = round($knownCost, 2);
-            $totalProfit = round($totalSales - $knownCost, 2);
-        } else {
-            $costStatus  = 'recorded';
-            $totalCost   = round($knownCost, 2);
-            $totalProfit = round($totalSales - $knownCost, 2);
-        }
-
-        return [
-            'total_cost'   => $totalCost,
-            'known_cost'   => round($knownCost, 2),
-            'total_profit' => $totalProfit,
-            'cost_status'  => $costStatus,
-            'sales'        => $salesWithProfit,
-        ];
-    }
-
     public function getDailyReport(Request $request, \App\Services\ReportService $reportService): JsonResponse
     {
         $user = Auth::user();
@@ -747,21 +658,7 @@ class SaleController extends Controller
 
         $validated = $request->validate(['date' => 'required|date']);
 
-        $sales = Sale::whereDate('sale_date', $validated['date'])
-                     ->with(['user', 'customer', 'saleItems.product.category'])
-                     ->get();
-
-        ['total_cost' => $totalCost, 'total_profit' => $totalProfit, 'sales' => $sales] =
-            $this->calcProfitForSales($sales);
-
-        return response()->json(['success' => true, 'data' => [
-            'date'               => $validated['date'],
-            'total_sales'        => $sales->sum('total_amount'),
-            'total_cost'         => $totalCost,
-            'total_profit'       => $totalProfit,
-            'total_transactions' => $sales->count(),
-            'sales'              => $sales,
-        ]]);
+        return response()->json(['success' => true, 'data' => $reportService->getDailySalesReport($validated['date'])]);
     }
 
     public function getWeeklyReport(Request $request, \App\Services\ReportService $reportService): JsonResponse
@@ -777,44 +674,7 @@ class SaleController extends Controller
 
         $validated = $request->validate(['date' => 'required|date']);
 
-        $date      = \Carbon\Carbon::parse($validated['date']);
-        $weekStart = $date->copy()->startOfWeek(\Carbon\Carbon::MONDAY);
-        $weekEnd   = $date->copy()->endOfWeek(\Carbon\Carbon::SUNDAY);
-
-        $sales = Sale::whereBetween('sale_date', [$weekStart->toDateString(), $weekEnd->toDateString()])
-                     ->with(['user', 'customer', 'saleItems.product.category'])
-                     ->orderBy('sale_date')
-                     ->get();
-
-        ['total_cost' => $totalCost, 'total_profit' => $totalProfit, 'sales' => $sales] =
-            $this->calcProfitForSales($sales);
-
-        // Daily breakdown within the week
-        $byDay = [];
-        for ($d = $weekStart->copy(); $d->lte($weekEnd); $d->addDay()) {
-            $dayStr   = $d->toDateString();
-            $daySales = $sales->filter(fn($s) => \Carbon\Carbon::parse($s->sale_date)->toDateString() === $dayStr);
-            $dayCost  = $daySales->sum('cost');
-            $byDay[]  = [
-                'date'         => $dayStr,
-                'day'          => $d->format('D'),
-                'total'        => $daySales->sum('total_amount'),
-                'cost'         => round($dayCost, 2),
-                'profit'       => round($daySales->sum('total_amount') - $dayCost, 2),
-                'transactions' => $daySales->count(),
-            ];
-        }
-
-        return response()->json(['success' => true, 'data' => [
-            'week_start'         => $weekStart->toDateString(),
-            'week_end'           => $weekEnd->toDateString(),
-            'total_sales'        => $sales->sum('total_amount'),
-            'total_cost'         => $totalCost,
-            'total_profit'       => $totalProfit,
-            'total_transactions' => $sales->count(),
-            'by_day'             => $byDay,
-            'sales'              => $sales,
-        ]]);
+        return response()->json(['success' => true, 'data' => $reportService->getWeeklySalesReport($validated['date'])]);
     }
 
     public function getMonthlySalesReport(Request $request, \App\Services\ReportService $reportService): JsonResponse
@@ -830,53 +690,7 @@ class SaleController extends Controller
 
         $validated = $request->validate(['month' => 'required|date_format:Y-m']);
 
-        [$year, $month] = explode('-', $validated['month']);
-
-        $sales = Sale::whereYear('sale_date', $year)
-                     ->whereMonth('sale_date', $month)
-                     ->with(['user', 'customer', 'saleItems.product.category'])
-                     ->orderBy('sale_date')
-                     ->get();
-
-        ['total_cost' => $totalCost, 'total_profit' => $totalProfit, 'sales' => $sales] =
-            $this->calcProfitForSales($sales);
-
-        // Day-by-day breakdown
-        $daysInMonth = \Carbon\Carbon::createFromDate($year, $month, 1)->daysInMonth;
-        $byDay = [];
-        for ($d = 1; $d <= $daysInMonth; $d++) {
-            $dayStr   = sprintf('%04d-%02d-%02d', $year, $month, $d);
-            $daySales = $sales->filter(fn($s) => \Carbon\Carbon::parse($s->sale_date)->toDateString() === $dayStr);
-            if ($daySales->count() > 0) {
-                $dayCost = $daySales->sum('cost');
-                $byDay[] = [
-                    'date'         => $dayStr,
-                    'total'        => $daySales->sum('total_amount'),
-                    'cost'         => round($dayCost, 2),
-                    'profit'       => round($daySales->sum('total_amount') - $dayCost, 2),
-                    'transactions' => $daySales->count(),
-                ];
-            }
-        }
-
-        // Payment method breakdown
-        $byPayment = $sales->groupBy('payment_method')->map(fn($g) => [
-            'method' => $g->first()->payment_method,
-            'total'  => $g->sum('total_amount'),
-            'profit' => round($g->sum('profit'), 2),
-            'count'  => $g->count(),
-        ])->values();
-
-        return response()->json(['success' => true, 'data' => [
-            'month'              => $validated['month'],
-            'total_sales'        => $sales->sum('total_amount'),
-            'total_cost'         => $totalCost,
-            'total_profit'       => $totalProfit,
-            'total_transactions' => $sales->count(),
-            'by_day'             => $byDay,
-            'by_payment'         => $byPayment,
-            'sales'              => $sales,
-        ]]);
+        return response()->json(['success' => true, 'data' => $reportService->getMonthlySalesReport($validated['month'])]);
     }
 
     public function getYearlyReport(Request $request, \App\Services\ReportService $reportService): JsonResponse
