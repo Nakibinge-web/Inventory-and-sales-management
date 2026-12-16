@@ -1,5 +1,5 @@
 /**
- * StockPro Marketing Footer
+ * Catalog Plus Marketing Footer
  * Navy background (#0B1F3A / #071629), structured typography, zero gradients.
  */
 
@@ -49,15 +49,25 @@
 }
 
 .sp-footer-brand-icon {
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: var(--sp-navy-800);
+  background-color: #FFFFFF;
   color: var(--sp-white);
-  border-radius: var(--sp-radius-sm);
-  border: 1px solid var(--sp-border-navy);
+  border-radius: 0;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  padding: 2px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.sp-footer-brand-logo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
 }
 
 .sp-footer-desc {
@@ -239,5 +249,60 @@
   .sp-footer-bottom-links {
     flex-wrap: wrap;
     gap: 16px;
+  }
+}
+
+/* Floating Back to Top Button (Desktop & Mobile) */
+.sp-back-to-top {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 95;
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #800020;
+  color: #FFFFFF;
+  border: 1px solid #800020;
+  border-radius: 0 !important;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(128, 0, 32, 0.28);
+  opacity: 0;
+  transform: translateY(12px);
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.22s ease, background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.sp-back-to-top.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.sp-back-to-top:hover {
+  background-color: #650019 !important;
+  border-color: #650019 !important;
+  transform: translateY(-2px);
+}
+
+.sp-back-to-top:focus-visible {
+  outline: 2px solid #800020;
+  outline-offset: 3px;
+}
+
+@media (max-width: 640px) {
+  .sp-back-to-top {
+    right: 16px;
+    bottom: 16px;
+    width: 42px;
+    height: 42px;
+  }
+}
+
+@media print {
+  .sp-back-to-top {
+    display: none !important;
   }
 }

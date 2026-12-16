@@ -5,7 +5,7 @@ import MarketingHeader from '../../components/marketing/MarketingHeader';
 import MarketingFooter from '../../components/marketing/MarketingFooter';
 import ProductStatement from '../../components/marketing/ProductStatement';
 import TrustStrip from '../../components/marketing/TrustStrip';
-import FeatureShowcase from '../../components/marketing/FeatureShowcase';
+import FeatureShowcase, { HOME_FEATURES, HomeFeatureContent } from '../../components/marketing/FeatureShowcase';
 import WhyStockPro from '../../components/marketing/WhyStockPro';
 import WhoNeedsStock from '../../components/marketing/WhoNeedsStock';
 import QuickStartSteps from '../../components/marketing/QuickStartSteps';
@@ -18,10 +18,16 @@ import heroCutoutImg from '../../assets/man using phone.png';
 
 export default function LandingPage() {
   const [activeCapability, setActiveCapability] = useState('01');
+  const [mobileExpandedIds, setMobileExpandedIds] = useState({});
   const heroRef = useRef(null);
 
+  const handleCapabilitySelect = (id) => {
+    setActiveCapability(id);
+    setMobileExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
+
   usePageMeta(
-    'StockPro — Inventory & Sales Management System',
+    'Catalog Plus — Inventory & Sales Management System',
     'Run your inventory, sales, purchases, and staff permissions from one unified business control system. Built for modern retail and wholesale operations.'
   );
 
@@ -159,14 +165,19 @@ export default function LandingPage() {
           {/* Horizontal Capability Specification Strip */}
           <TrustStrip
             activeId={activeCapability}
-            onSelect={setActiveCapability}
+            onSelect={handleCapabilitySelect}
+            expandedIds={mobileExpandedIds}
+            renderMobileDetail={(id) => {
+              const feat = HOME_FEATURES.find((item) => item.id === id);
+              return feat ? <HomeFeatureContent feature={feat} animate={false} /> : null;
+            }}
             showExtendedRow
           />
 
           {/* Dynamic Capability Information (Features) */}
           <FeatureShowcase activeId={activeCapability} />
 
-          {/* How Stockpro helps to simplify your business */}
+          {/* How Catalog Plus helps to simplify your business */}
           <WhyStockPro />
 
           {/* Who needs stock? */}
@@ -182,7 +193,7 @@ export default function LandingPage() {
           <CTASection
             eyebrow="GET STARTED TODAY"
             title="Simplify your business operations."
-            subtitle="Join growing merchants and wholesalers who manage stock, sales, and purchases seamlessly with StockPro."
+            subtitle="Join growing merchants and wholesalers who manage stock, sales, and purchases seamlessly with Catalog Plus."
             primaryCtaText="Register Your Business"
             primaryCtaHref="/register"
             secondaryCtaText="Explore Pricing"

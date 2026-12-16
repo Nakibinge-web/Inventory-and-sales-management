@@ -10,6 +10,7 @@ import { usePageMeta } from '../../utils/seo';
 export default function HowItWorksPage() {
   // By default, 01 inventory is seen by the user
   const [activeFeatureId, setActiveFeatureId] = useState('01');
+  const [mobileExpandedIds, setMobileExpandedIds] = useState({});
   const [prevFeatureId, setPrevFeatureId] = useState(null);
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [viewportMinHeight, setViewportMinHeight] = useState(null);
@@ -18,15 +19,16 @@ export default function HowItWorksPage() {
   const transitionTimerRef = useRef(null);
 
   usePageMeta(
-    'How StockPro Works — Step-by-Step Business Guide',
-    'Follow the 4 simple start steps and explore StockPro capabilities from real-time inventory and POS counter checkout to supplier procurement, customer accounts, and daily reporting.'
+    'How Catalog Plus Works — Step-by-Step Business Guide',
+    'Follow the 4 simple start steps and explore Catalog Plus capabilities from real-time inventory and POS counter checkout to supplier procurement, customer accounts, and daily reporting.'
   );
 
   const currentFeature = GUIDE_FEATURES.find((f) => f.id === activeFeatureId) || GUIDE_FEATURES[0];
   const prevFeature = prevFeatureId ? GUIDE_FEATURES.find((f) => f.id === prevFeatureId) : null;
 
-  // When a nav item is clicked: slide upward and overlay existing section
+  // When a nav item is clicked: toggle mobile accordion and update desktop viewport
   const handleSelectFeature = (id) => {
+    setMobileExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }));
     if (id === activeFeatureId) return;
 
     // Capture current card height so container doesn't jump during animation
@@ -66,18 +68,18 @@ export default function HowItWorksPage() {
       <main id="main-content">
         {/* First Section: Four Simple Steps to Start Using the Software */}
         <QuickStartSteps
-          ctaText="Explore StockPro Guide"
-          ctaHref="#stockpro-guide"
+          ctaText="Explore Catalog Plus Guide"
+          ctaHref="#catalogplus-guide"
           secondaryCtaText="Get Started Free"
           secondaryCtaHref="/register"
         />
 
-        {/* StockPro Guide: Step-by-Step Feature Walkthrough */}
+        {/* Catalog Plus Guide: Step-by-Step Feature Walkthrough */}
         <section
-          id="stockpro-guide"
+          id="catalogplus-guide"
           className="sp-section sp-section-soft"
           style={{ paddingTop: 72, paddingBottom: 0, scrollMarginTop: 'calc(var(--sp-header-height, 72px) + 20px)' }}
-          aria-label="StockPro Guide — Step-by-Step Feature Walkthrough"
+          aria-label="Catalog Plus Guide — Step-by-Step Feature Walkthrough"
         >
           <div className="sp-container">
             <div className="sp-guide-header">
@@ -85,10 +87,10 @@ export default function HowItWorksPage() {
                 STEP-BY-STEP FEATURE WALKTHROUGH
               </div>
               <h2 className="sp-guide-title">
-                StockPro Guide
+                Catalog Plus Guide
               </h2>
               <p className="sp-guide-desc">
-                This is the guide to show you the different features that StockPro has and how to use them.
+                This is the guide to show you the different features that Catalog Plus has and how to use them.
               </p>
             </div>
           </div>
@@ -97,6 +99,11 @@ export default function HowItWorksPage() {
           <TrustStrip
             activeId={activeFeatureId}
             onSelect={handleSelectFeature}
+            expandedIds={mobileExpandedIds}
+            renderMobileDetail={(id) => {
+              const feat = GUIDE_FEATURES.find((f) => f.id === id);
+              return feat ? renderFeatureContent(feat) : null;
+            }}
             showExtendedRow
           />
 

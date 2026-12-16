@@ -1,9 +1,9 @@
 @echo off
-title Starting StockPro System...
+title Starting Catalog Plus System...
 cd /d "%~dp0"
 
 echo ========================================================
-echo   Starting StockPro Inventory and Sales Management
+echo   Starting Catalog Plus Inventory and Sales Management
 echo ========================================================
 echo.
 
@@ -18,15 +18,15 @@ if exist "C:\xampp\mysql_start.bat" (
 
 :: 2. Start Laravel Backend (port 8000)
 echo [2/3] Starting Backend API Server (port 8000)...
-start "StockPro Backend" /min "%~dp0backend\start-backend.bat"
+start "Catalog Plus Backend" /min "%~dp0backend\start-backend.bat"
 
 :: 3. Start React Frontend (port 3000)
 echo [3/3] Starting Frontend App (port 3000)...
-start "StockPro Frontend" /min "%~dp0frontend\start-frontend.bat"
+start "Catalog Plus Frontend" /min "%~dp0frontend\start-frontend.bat"
 
 echo.
 echo ========================================================
-echo   StockPro is starting in minimized windows!
+echo   Catalog Plus is starting in minimized windows!
 echo   Backend:  http://127.0.0.1:8000
 echo   Frontend: http://localhost:3000
 echo ========================================================
